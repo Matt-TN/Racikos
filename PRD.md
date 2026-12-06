@@ -493,7 +493,14 @@ create policy "sesi milik sendiri" on sesi_racik for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 ```
 
-Pengunjung yang belum masuk (peran `anon`) tidak punya policy, jadi tidak bisa membaca atau menulis apa pun. Kalau halaman mendapat galat izin padahal policy sudah benar, cek pengaturan Data API dan hak akses tabel di dokumentasi Supabase.
+**Hak akses tabel.** Disimpan di `supabase/0002_hak_akses.sql`, dijalankan setelah `0001_awal.sql`. Proyek Supabase baru bisa tidak memberi hak akses otomatis, jadi ditulis jelas di sini (Matthew, 6 Desember 2026):
+
+```sql
+revoke all on profil, riwayat, sesi_racik from anon, authenticated;
+grant select, insert, update, delete on profil, riwayat, sesi_racik to authenticated;
+```
+
+Pengunjung yang belum masuk (peran `anon`) tidak punya policy dan tidak punya hak akses, jadi tidak bisa membaca atau menulis apa pun. Tabel baru butuh RLS, policy, dan hak aksesnya sendiri; galat 42501 saat membaca berarti hak aksesnya belum ada.
 
 **Siapa menulis apa:**
 

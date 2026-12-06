@@ -88,3 +88,11 @@ Format:
 5. "oven" tidak ada di daftar alat A9, jadi langkah "panggang di oven" masih lolos. Ditolak juga?
 
 - Untuk agen berikutnya: setiap API route selain `/api/status` memanggil `ambilIdPengguna()` dari `lib/supabase/server.ts` dan menjawab `BELUM_MASUK` (401) kalau hasilnya null; `proxy.ts` sengaja tidak menjaga `/api/`. Jangan memakai `getSession` di server. Sisa M0: jalankan SQL dan `npm run cek-rls`, pasang di Vercel, lalu uji foto di kedua HP.
+
+## 2026-12-06, Claude Code, skema Supabase terpasang
+
+- Dibuat: atas perintah Matthew, `0001_awal.sql` lalu hak akses tabel dijalankan sekali di proyek Supabase Racikos. Hak akses dicatat di A10 dan `supabase/0002_hak_akses.sql`. **Jangan jalankan kedua file itu lagi di proyek ini.**
+- Dicek: `profil`, `riwayat`, dan `sesi_racik` ada, RLS menyala, masing-masing punya satu policy "milik sendiri"; `authenticated` hanya punya select, insert, update, delete; `anon` tidak punya hak apa pun.
+- Belum dicek: perilaku dengan akun sungguhan (`npm run cek-rls`), menunggu dua akun uji dari Matthew. Pengaturan Auth di A10 juga belum dicek.
+- Peringatan Supabase tentang `rls_auto_enable()` aman diabaikan: itu pemicu yang menyalakan RLS di tabel baru, dan tidak bisa dipanggil langsung.
+- File yang diubah: `PRD.md` A10, `supabase/0002_hak_akses.sql`, `tugas/CATATAN.md`.
