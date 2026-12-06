@@ -109,16 +109,18 @@ Format:
 - Hasil: 117 tes, build, dan lint lolos.
 - Belum dicoba: Gemini sungguhan, login dan RLS dengan akun sungguhan, dan Vercel. Konektor Supabase tidak dipakai.
 - Gagal atau diblokir: tidak ada.
+- Belum yakin: aturan waktu di B3.2 adalah usulan saya, bukan keputusan Matthew (pertanyaan 3). Setiap kata yang memuat "oven" ditolak, kecuali "microwave oven". Galat apa pun tanpa status HTTP memicu model cadangan, termasuk bug di adapter.
 - File yang diubah: `PRD.md` (B3.2, B4, B6, B7, B9), `data/aturan-bahan.json`, `lib/inti/pemeriksa.ts`, `lib/inti/ai.ts`, `tes/aturan-bahan.test.ts`, `tes/inti/pemeriksa.test.ts`, `tes/inti/ai.test.ts`, `tugas/CATATAN.md`. Ikut di-commit tanpa diubah: `lib/inti/instruksi.ts`, `lib/inti/kenali-bahan.ts`, `tes/inti/kenali-bahan.test.ts`, `tugas/m2-bagian-1.md`, `tugas/riset-kamus.md`.
 
 **Pertanyaan untuk Matthew**
 
 1. Kapan data uji dihapus (D6 nomor 8)? Tanggalnya harus ada di `/privasi` sebelum penguji mendaftar.
 2. `/api/racik-resep` boleh meminta AI sampai 3 kali (B3.4), jadi paling buruk 270 detik, sedangkan halaman hanya menunggu 90 detik (C3.6). Saran saya: seluruh permintaan dibatasi 80 detik, lalu resep yang sudah lolos dikembalikan walau kurang dari 3. Setuju? Perlu diputuskan sebelum M3.
+3. Saya menambahkan aturan ini ke B3.2: 45 detik per model termasuk coba ulangnya, koneksi putus dihitung sebagai tidak menjawab, dan model cadangan juga boleh mencoba ulang satu kali. Setuju? Kekurangannya: kalau jawaban rusak baru datang di detik ke-30, coba ulangnya hanya punya 15 detik.
 
 **Langkah Vercel untuk Matthew**
 
-Nama menu dicek di dokumentasi Vercel, bukan di dashboard. Yang bertanda (*) tidak disebut di sana, jadi tulisannya bisa berbeda. Kalau diminta kartu kredit atau upgrade, berhenti.
+Nama menu dicek di dokumentasi Vercel, bukan di dashboard. Yang bertanda (*) tidak disebut di sana, jadi tulisannya bisa berbeda. Kalau diminta kartu kredit atau upgrade, berhenti. Dokumentasinya tidak menyebut apakah nomor HP diminta saat mendaftar; kalau diminta, kamu yang memutuskan.
 
 1. Buka https://vercel.com/signup.
 2. Pilih paket Hobby (*).
@@ -133,7 +135,7 @@ Nama menu dicek di dokumentasi Vercel, bukan di dashboard. Yang bertanda (*) tid
 11. Klik Deploy, lalu tunggu sampai selesai.
 12. Buka proyeknya, klik Settings, lalu Environment Variables. Pastikan kedua variabel berlaku untuk Production dan Preview. Kalau belum, klik titik tiga di sampingnya, ubah, lalu Save.
 13. Masih di Settings, klik Functions, lalu buka Function Regions.
-14. Pilih hanya Singapore (sin1), lalu simpan. Paket Hobby hanya boleh satu region.
+14. Pilih hanya Singapore (sin1) (*), lalu simpan. Paket Hobby hanya boleh satu region.
 15. Klik Deployments. Di deployment paling atas, klik titik tiga, lalu Redeploy, lalu Redeploy sekali lagi.
 16. Buka `https://(alamat proyekmu).vercel.app/api/status`. Harus muncul `"ok":true`.
 17. Kirim alamat itu ke Claude Code. Variabel Gemini baru ditambahkan saat M2 bagian 2.
