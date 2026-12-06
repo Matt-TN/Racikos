@@ -72,6 +72,9 @@ describe("alat yang disebut di langkah (PRD B9 tes 2)", () => {
     ["Rebus air di panci.", ["alat: Panci"]],
     ["Rebus air di panci, lalu tuang ke panci rice cooker.", ["alat: Rice cooker", "alat: Panci"]],
     ["Panaskan wajan di atas kompor.", []],
+    ["Panggang di oven 20 menit.", ["alat: Oven"]],
+    ["Ayamnya dioven sampai matang.", ["alat: Oven"]],
+    ["Panaskan di microwave oven.", ["alat: Microwave"]],
   ])("%j", (langkah, alasan) => {
     expect(periksa({ langkah: [langkah] })).toEqual(alasan);
   });

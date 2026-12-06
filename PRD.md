@@ -570,7 +570,7 @@ Mengembalikan `{ ok: true, versi }` tanpa perlu masuk. Dipakai untuk mengecek se
 
 - Memanggil Gemini dengan `responseMimeType: "application/json"` dan skema JSON yang dibuat dari skema Zod (`z.toJSONSchema`). Nama parameter skema di SDK pernah berubah (`responseSchema` dan `responseJsonSchema`), jadi cek dokumentasi resmi Gemini saat membangun. Skema tidak diulang di teks instruksi, sesuai saran Google.
 - Jawaban AI selalu divalidasi dengan Zod. Kalau rusak, coba ulang sekali dengan model yang sama.
-- Kalau model utama memberi 429, 5xx, atau tidak menjawab dalam 45 detik, pakai model cadangan sekali. Kalau keduanya gagal, kembalikan `KUOTA_HABIS` atau `AI_GAGAL`.
+- Kalau model utama memberi 429, 5xx, atau tidak menjawab dalam 45 detik, pakai model cadangan sekali. Batas 45 detik dihitung per model, termasuk coba ulangnya, jadi satu permintaan ke gerbang paling lama 90 detik. Koneksi yang putus dihitung sebagai tidak menjawab. Kalau keduanya gagal, kembalikan `KUOTA_HABIS` atau `AI_GAGAL`.
 - Nama model diambil dari variabel lingkungan, tidak ditulis di kode. Model dipilih saat M2 dari daftar kuota gratis di Google AI Studio; syaratnya bisa membaca foto dan menjawab JSON terstruktur.
 - OpenRouter hanya ditambahkan kalau M2 atau M3 menunjukkan cadangan Gemini tidak cukup. Pakai model `:free` yang bisa membaca gambar.
 - `model_dipakai` di jawaban mengisi nama model yang benar-benar menjawab, supaya laporan bisa menyebutnya.
@@ -606,7 +606,7 @@ Semua aturan adalah fungsi murni di `lib/inti/`, tanpa AI.
 
 **Cek struktur.** `porsi` harus 1; langkah 1 sampai 10; minimal satu bahan.
 
-**Cek alat.** Setiap alat di resep harus ada di `profil.alat`. Langkah juga dicek: kalau sebuah langkah menyebut alat dengan jelas (rice cooker, magic com, kompor, teflon, wajan, panci, air fryer, microwave) dan alat itu tidak ada di `profil.alat`, resep gagal. "Panci rice cooker" adalah wadah di dalam rice cooker, jadi tidak dihitung sebagai panci. Gagal dengan alasan "alat: [label alat]".
+**Cek alat.** Setiap alat di resep harus ada di `profil.alat`. Langkah juga dicek: kalau sebuah langkah menyebut alat dengan jelas (rice cooker, magic com, kompor, teflon, wajan, panci, air fryer, microwave) dan alat itu tidak ada di `profil.alat`, resep gagal. "Panci rice cooker" adalah wadah di dalam rice cooker, jadi tidak dihitung sebagai panci. Oven tidak ada di daftar alat A9, jadi langkah yang menyebut oven selalu gagal dengan alasan "alat: Oven"; "microwave oven" dihitung sebagai microwave. Gagal dengan alasan "alat: [label alat]".
 
 **Cek ketersediaan bahan.**
 
@@ -658,10 +658,10 @@ Isi awal kelompok lain yang **harus dicek kelompok dulu** dengan komposisi produ
 - **Kedelai:** kedelai, tahu, tempe, kecap, tauco, susu kedelai, sosis, nugget.
 - **Susu:** susu, keju, mentega, butter, krim, susu kental manis, yogurt, cream, margarin, sosis, nugget.
 - **Gandum:** tepung terigu, roti, mi, pasta, spaghetti, tepung panir, kecap (banyak kecap memakai gandum), terigu, makaroni, sosis, nugget.
-- **Babi:** babi, bacon, ham, lard, minyak babi, samcan, char siu, pork, sosis.
+- **Babi:** babi, bacon, ham, lard, minyak babi, samcan, char siu, pork.
 - **Alkohol:** angciu, mirin, arak masak, sake, anggur masak, wine, rum.
 
-Kata tambahan dari 6 Desember 2026 (trasi dan kata di akhir setiap kelompok) juga masih draf. Sosis dan nugget dimasukkan ke beberapa kelompok karena isinya berbeda per merek.
+Kata tambahan dari 6 Desember 2026 (trasi dan kata di akhir setiap kelompok) juga masih draf. Sosis dan nugget dimasukkan ke beberapa kelompok karena isinya berbeda per merek. Sosis sengaja tidak masuk kelompok babi, supaya sosis ayam atau sapi tetap bisa dipakai; "sosis babi" tetap tertangkap lewat kata "babi" (Matthew). **Kelompok perlu mengecek keputusan ini.**
 
 Kelompok pantangan mengikuti daftar alergen Peraturan Badan Pangan Nasional Nomor 1 Tahun 2023 (antara lain telur, ikan, krustasea, kacang tanah, kedelai, susu), ditambah babi dan alkohol. Cek teks peraturannya sebelum laporan final. Anggota kelompok bisa mengedit file ini lewat GitHub; setiap perubahan di `main` langsung terpasang di Vercel.
 
@@ -682,7 +682,7 @@ Ditulis dalam bahasa Indonesia di `lib/inti/instruksi.ts`.
 
 - Pakai bahan dari daftar final dan bahan dasar. Tulis nama bahan sumber "ada" dan "dasar" persis seperti di daftar.
 - Pakai bahan bertanda hampir busuk.
-- Hanya pakai alat yang ada di profil, dan jangan menyebut alat lain di langkah. Tulis wadah di dalam rice cooker sebagai "panci rice cooker", bukan "panci" saja (B4).
+- Hanya pakai alat yang ada di profil, dan jangan menyebut alat lain di langkah, termasuk oven. Tulis wadah di dalam rice cooker sebagai "panci rice cooker", bukan "panci" saja (B4).
 - Satu porsi, bahasa Indonesia sederhana, langkah singkat (paling banyak 10).
 - Kalau perlu bahan yang tidak ada, sarankan pengganti dari bahan yang dimiliki dan tandai sebagai pengganti.
 - Jangan memakai bahan yang termasuk pantangan berikut: [label pantangan].
@@ -715,7 +715,7 @@ Ditulis dalam bahasa Indonesia di `lib/inti/instruksi.ts`.
 `npm test` di root menjalankan semua tes, tanpa internet, tanpa Supabase, dan tanpa AI sungguhan. Minimal:
 
 1. Normalisasi: huruf besar, spasi berlebih, alias.
-2. Cek alat: resep dengan microwave ditolak kalau profil tidak punya microwave, baik di field `alat` maupun di langkah; "panci rice cooker" tidak dihitung sebagai panci.
+2. Cek alat: resep dengan microwave ditolak kalau profil tidak punya microwave, baik di field `alat` maupun di langkah; "panci rice cooker" tidak dihitung sebagai panci; langkah yang memakai oven selalu ditolak.
 3. Cek ketersediaan: bahan sumber "ada" yang tidak ada di daftar ditolak; pengganti tanpa `menggantikan` ditolak; "air" selalu lolos.
 4. Cek pantangan: pantangan seafood menolak "terasi" di bahan, "saus tiram" di langkah, dan "Udang goreng" di nama menu; kata sehari-hari seperti "harum" dan "meleleh" tidak ditolak.
 5. Cek kematangan: resep ayam tanpa kata "matang" di langkah ditolak.

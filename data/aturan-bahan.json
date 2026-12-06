@@ -67,7 +67,7 @@
     },
     {
       "kelompok": "babi",
-      "kata_kunci": ["babi", "bacon", "ham", "lard", "minyak babi", "samcan", "char siu", "pork", "sosis"],
+      "kata_kunci": ["babi", "bacon", "ham", "lard", "minyak babi", "samcan", "char siu", "pork"],
       "sumber": "Draf awal PRD B6",
       "status": "belum dicek kelompok"
     },

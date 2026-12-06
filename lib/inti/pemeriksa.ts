@@ -115,12 +115,15 @@ function cekAlat(resep: ResepAI, konteks: KonteksRacik): string[] {
   const langkah = resep.langkah.map((teks) =>
     sederhanakan(teks).replace(/panci (bagian )?(dalam )?(?=rice ?cooker|magic ?com)/g, ""),
   );
-  return ALAT.filter(
+  const alasan = ALAT.filter(
     (alat) =>
       !konteks.alat.includes(alat) &&
       (resep.alat.includes(alat) ||
         langkah.some((teks) => SEBUTAN_ALAT[alat].some((sebutan) => memuatKata(teks, sebutan)))),
   ).map((alat) => `alat: ${LABEL_ALAT[alat]}`);
+  // Oven tidak ada di daftar alat (A9), jadi tidak ada pengguna yang bisa mengikutinya. "Microwave oven" adalah microwave.
+  const pakaiOven = langkah.some((teks) => teks.replace(/mi[ck]rowave oven|oven mi[ck]rowave/g, "").includes("oven"));
+  return pakaiOven ? [...alasan, "alat: Oven"] : alasan;
 }
 
 function cekKetersediaan(resep: ResepAI, konteks: KonteksRacik, alias: AturanBahan["alias"]): string[] {
