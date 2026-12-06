@@ -96,3 +96,48 @@ Format:
 - Belum dicek: perilaku dengan akun sungguhan (`npm run cek-rls`), menunggu dua akun uji dari Matthew. Pengaturan Auth di A10 juga belum dicek.
 - Peringatan Supabase tentang `rls_auto_enable()` aman diabaikan: itu pemicu yang menyalakan RLS di tabel baru, dan tidak bisa dipanggil langsung.
 - File yang diubah: `PRD.md` A10, `supabase/0002_hak_akses.sql`, `tugas/CATATAN.md`.
+
+## 2026-12-06, Claude Code, sosis, oven, dan review M2 bagian 1
+
+- Dibuat dari jawaban Matthew (PRD diubah lebih dulu):
+  - "sosis" keluar dari kelompok babi dan tetap ada di telur, kedelai, susu, dan gandum. "Sosis babi" tetap ditolak lewat kata "babi". **Kelompok perlu mengecek keputusan ini** (dicatat di B6): sosis tanpa kata "babi" sekarang lolos untuk pantangan babi, apa pun isinya.
+  - Langkah yang menyebut oven selalu ditolak dengan alasan "alat: Oven". "Microwave oven" dihitung sebagai microwave. "Wadah tahan oven" ikut ditolak; dibiarkan karena aman.
+  - Tes baru `tes/aturan-bahan.test.ts` memakai kamus sungguhan, supaya suntingan yang merusak file itu ketahuan.
+- Review M2 bagian 1 (Gemini): instruksi sesuai B7, perapian daftar bahan sesuai B3.3, dan tidak ada yang ditulis ke log (B8). Dua masalah di `lib/inti/ai.ts` sudah diperbaiki dan dites:
+  - Batas 45 detik dihitung per panggilan, jadi satu permintaan bisa sampai 180 detik. Sekarang per model termasuk coba ulangnya, paling lama 90 detik. Model cadangan tetap boleh mencoba ulang satu kali untuk jawaban rusak. Aturan ini saya tulis di B3.2.
+  - Koneksi yang putus tidak memicu model cadangan. Sekarang memicu.
+- Hasil: 117 tes, build, dan lint lolos.
+- Belum dicoba: Gemini sungguhan, login dan RLS dengan akun sungguhan, dan Vercel. Konektor Supabase tidak dipakai.
+- Gagal atau diblokir: tidak ada.
+- File yang diubah: `PRD.md` (B3.2, B4, B6, B7, B9), `data/aturan-bahan.json`, `lib/inti/pemeriksa.ts`, `lib/inti/ai.ts`, `tes/aturan-bahan.test.ts`, `tes/inti/pemeriksa.test.ts`, `tes/inti/ai.test.ts`, `tugas/CATATAN.md`. Ikut di-commit tanpa diubah: `lib/inti/instruksi.ts`, `lib/inti/kenali-bahan.ts`, `tes/inti/kenali-bahan.test.ts`, `tugas/m2-bagian-1.md`, `tugas/riset-kamus.md`.
+
+**Pertanyaan untuk Matthew**
+
+1. Kapan data uji dihapus (D6 nomor 8)? Tanggalnya harus ada di `/privasi` sebelum penguji mendaftar.
+2. `/api/racik-resep` boleh meminta AI sampai 3 kali (B3.4), jadi paling buruk 270 detik, sedangkan halaman hanya menunggu 90 detik (C3.6). Saran saya: seluruh permintaan dibatasi 80 detik, lalu resep yang sudah lolos dikembalikan walau kurang dari 3. Setuju? Perlu diputuskan sebelum M3.
+
+**Langkah Vercel untuk Matthew**
+
+Nama menu dicek di dokumentasi Vercel, bukan di dashboard. Yang bertanda (*) tidak disebut di sana, jadi tulisannya bisa berbeda. Kalau diminta kartu kredit atau upgrade, berhenti.
+
+1. Buka https://vercel.com/signup.
+2. Pilih paket Hobby (*).
+3. Klik GitHub, lalu masuk dengan akun Matt-TN.
+4. Izinkan Vercel di halaman GitHub. Kalau ditanya repo mana, pilih hanya `Racikos` (*).
+5. Buka https://vercel.com/new.
+6. Di baris `Racikos`, klik Import (*).
+7. Biarkan Framework Preset "Next.js" dan Root Directory apa adanya (*). Jangan klik Deploy dulu.
+8. Buka bagian Environment Variables (*).
+9. Isi nama `NEXT_PUBLIC_SUPABASE_URL` dan nilainya Project URL dari dashboard Supabase.
+10. Tambah satu lagi: nama `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, nilainya kunci yang diawali `sb_publishable_`. Jangan pernah memakai kunci `sb_secret_` atau service_role, dan jangan memasukkan variabel `UJI_...`.
+11. Klik Deploy, lalu tunggu sampai selesai.
+12. Buka proyeknya, klik Settings, lalu Environment Variables. Pastikan kedua variabel berlaku untuk Production dan Preview. Kalau belum, klik titik tiga di sampingnya, ubah, lalu Save.
+13. Masih di Settings, klik Functions, lalu buka Function Regions.
+14. Pilih hanya Singapore (sin1), lalu simpan. Paket Hobby hanya boleh satu region.
+15. Klik Deployments. Di deployment paling atas, klik titik tiga, lalu Redeploy, lalu Redeploy sekali lagi.
+16. Buka `https://(alamat proyekmu).vercel.app/api/status`. Harus muncul `"ok":true`.
+17. Kirim alamat itu ke Claude Code. Variabel Gemini baru ditambahkan saat M2 bagian 2.
+
+**Masih menunggu Matthew di Supabase:** pengaturan Auth (Confirm email mati, kata sandi minimal 8), dua akun uji, dan `.env.local`. Setelah itu jalankan `npm.cmd run cek-rls`.
+
+- Untuk agen berikutnya (M2 bagian 2): adapter `@google/genai` harus meneruskan `signal` dan melempar galat dengan `status` HTTP, karena galat tanpa status dianggap koneksi putus. Cek apakah Gemini menerima `$schema` dari `z.toJSONSchema`. Cek sesi dan batas 4 MB ada di route, bukan di `kenaliBahan`.
