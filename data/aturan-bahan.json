@@ -1,0 +1,99 @@
+{
+  "versi": "2026-12-06",
+  "kamus_alergen": [
+    {
+      "kelompok": "telur",
+      "kata_kunci": ["telur", "kuning telur", "putih telur", "mayones", "mi telur"],
+      "sumber": "Perbadan Bapanas No. 1 Tahun 2023; draf awal PRD B6",
+      "status": "belum dicek kelompok"
+    },
+    {
+      "kelompok": "ikan",
+      "kata_kunci": ["ikan", "teri", "tuna", "sarden", "kecap ikan"],
+      "sumber": "Perbadan Bapanas No. 1 Tahun 2023; draf awal PRD B6",
+      "status": "belum dicek kelompok"
+    },
+    {
+      "kelompok": "seafood",
+      "kata_kunci": [
+        "udang",
+        "ebi",
+        "rebon",
+        "terasi",
+        "petis",
+        "kepiting",
+        "rajungan",
+        "kerang",
+        "tiram",
+        "saus tiram",
+        "cumi",
+        "sotong",
+        "gurita",
+        "lobster"
+      ],
+      "sumber": "Perbadan Bapanas No. 1 Tahun 2023 (krustasea); isi dicek dari komposisi produk",
+      "status": "belum dicek kelompok"
+    },
+    {
+      "kelompok": "kacang_tanah",
+      "kata_kunci": ["kacang tanah", "selai kacang", "bumbu kacang", "bumbu pecel"],
+      "sumber": "Perbadan Bapanas No. 1 Tahun 2023; draf awal PRD B6",
+      "status": "belum dicek kelompok"
+    },
+    {
+      "kelompok": "kacang_lain",
+      "kata_kunci": ["mete", "mede", "almond", "kenari", "kemiri", "pistachio"],
+      "sumber": "Draf awal PRD B6",
+      "status": "belum dicek kelompok"
+    },
+    {
+      "kelompok": "kedelai",
+      "kata_kunci": ["kedelai", "tahu", "tempe", "kecap", "tauco", "susu kedelai"],
+      "sumber": "Perbadan Bapanas No. 1 Tahun 2023; draf awal PRD B6",
+      "status": "belum dicek kelompok"
+    },
+    {
+      "kelompok": "susu",
+      "kata_kunci": ["susu", "keju", "mentega", "butter", "krim", "susu kental manis", "yogurt"],
+      "sumber": "Perbadan Bapanas No. 1 Tahun 2023; draf awal PRD B6",
+      "status": "belum dicek kelompok"
+    },
+    {
+      "kelompok": "gandum",
+      "kata_kunci": ["tepung terigu", "roti", "mi", "pasta", "spaghetti", "tepung panir", "kecap"],
+      "sumber": "Perbadan Bapanas No. 1 Tahun 2023; draf awal PRD B6",
+      "status": "belum dicek kelompok"
+    },
+    {
+      "kelompok": "babi",
+      "kata_kunci": ["babi", "bacon", "ham", "lard", "minyak babi", "samcan", "char siu"],
+      "sumber": "Draf awal PRD B6",
+      "status": "belum dicek kelompok"
+    },
+    {
+      "kelompok": "alkohol",
+      "kata_kunci": ["angciu", "mirin", "arak masak", "sake", "anggur masak"],
+      "sumber": "Draf awal PRD B6",
+      "status": "belum dicek kelompok"
+    }
+  ],
+  "bahan_hewani": [
+    "ayam",
+    "daging",
+    "sapi",
+    "kambing",
+    "bebek",
+    "ikan",
+    "udang",
+    "cumi",
+    "kerang",
+    "telur",
+    "hati",
+    "ampela"
+  ],
+  "alias": {
+    "telor": "telur",
+    "cabe": "cabai",
+    "bawang bombay": "bawang bombai"
+  }
+}

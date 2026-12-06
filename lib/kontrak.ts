@@ -1,0 +1,119 @@
+import { z } from "zod";
+
+// Daftar tetap [usulan], lihat A9
+export const ALAT = ["rice_cooker", "kompor", "teflon", "panci", "air_fryer", "microwave"] as const;
+export const PANTANGAN = ["telur", "ikan", "seafood", "kacang_tanah", "kacang_lain",
+  "kedelai", "susu", "gandum", "babi", "alkohol"] as const;
+export const JENIS_MASAKAN = ["tumis", "goreng", "rebus", "kukus", "panggang",
+  "sup", "nasi", "mi", "lainnya"] as const;
+
+export const Alat = z.enum(ALAT);
+export const Pantangan = z.enum(PANTANGAN);
+export const JenisMasakan = z.enum(JENIS_MASAKAN);
+
+// Teks yang diketik pengguna: huruf, angka, spasi, dan tanda ' ( ) , . / - saja (B8)
+export const POLA_TEKS_AMAN = /^[\p{L}\p{N} '(),.\/-]+$/u;
+export const NamaBahan = z.string().trim().min(1).max(40).regex(POLA_TEKS_AMAN);
+
+// Profil di tabel profil (A10); dibaca API dan divalidasi dengan skema ini
+export const Profil = z.object({
+  alat: z.array(Alat).min(1),
+  pantangan: z.array(Pantangan),
+  bahan_dasar: z.array(NamaBahan).max(12),
+});
+
+// GET /api/status → { ok: true, versi: string }
+
+// POST /api/kenali-bahan
+export const PermintaanKenali = z.object({
+  foto: z.array(z.object({
+    data_base64: z.string().min(1),           // JPEG yang sudah diperkecil (C3.4)
+    mime: z.enum(["image/jpeg", "image/png"]),
+  })).min(1).max(5),
+});
+export const BahanDikenali = z.object({
+  nama: NamaBahan,                            // bahasa Indonesia, huruf kecil, contoh "bayam"
+  yakin: z.boolean(),                         // false → tampil "Benar?" di Layar 2
+  tampak_hampir_busuk: z.boolean(),           // true → tampil "hampir busuk?" di Layar 2
+});
+export const JawabanKenali = z.object({
+  bahan: z.array(BahanDikenali).max(40),
+  model_dipakai: z.string(),
+});
+
+// POST /api/racik-resep
+export const BahanFinal = z.object({
+  nama: NamaBahan,
+  hampir_busuk: z.boolean(),
+});
+export const PermintaanRacik = z.object({
+  bahan: z.array(BahanFinal).min(1).max(40),
+  bahan_dasar: z.array(NamaBahan).max(12),    // yang tercentang di Layar 2
+});
+
+// Dibuat API dari tabel riwayat (30 terbaru), untuk rotasi dan preferensi; tidak dikirim halaman
+export const RiwayatRingkas = z.object({
+  nama_menu: z.string(),                      // sudah dibersihkan (B8)
+  bahan_utama: z.string(),
+  jenis_masakan: JenisMasakan,
+  rating: z.number().int().min(1).max(5).nullable(),
+  tanggal: z.string(),                        // ISO 8601
+});
+
+export const BahanResep = z.object({
+  nama: z.string(),                           // untuk sumber "ada" dan "dasar": persis nama dari daftar
+  takaran: z.string(),                        // contoh "2 butir", "1 sdm"
+  sumber: z.enum(["ada", "dasar", "pengganti"]),
+  menggantikan: z.string().nullable(),        // wajib diisi kalau sumber = "pengganti"
+});
+// Bentuk satu resep yang diminta dari Gemini
+export const ResepAI = z.object({
+  nama_menu: z.string().max(80),
+  waktu_menit: z.number().int().min(1).max(120),
+  porsi: z.number().int(),                    // harus 1
+  alat: z.array(Alat),                        // di skema untuk Gemini dibatasi ke alat di profil
+  bahan: z.array(BahanResep).min(1),
+  langkah: z.array(z.string()).min(1).max(10),
+  bahan_utama: z.string(),                    // contoh "telur", "ayam", "bayam"
+  jenis_masakan: JenisMasakan,
+});
+// Bentuk resep yang dikirim API ke halaman
+export const ResepTampil = ResepAI.extend({
+  skor: z.number(),
+  mirip_minggu_ini: z.boolean(),
+  hampir_busuk_terpakai: z.array(z.string()),
+  pengganti: z.array(z.object({ nama: z.string(), menggantikan: z.string() })),
+  pantangan_dicek: z.array(Pantangan),
+});
+export const JawabanRacik = z.object({
+  resep: z.array(ResepTampil).max(3),         // sudah urut; bisa kurang dari 3
+  ditolak: z.array(z.object({ alasan: z.string(), jumlah: z.number().int() })),
+  percobaan: z.number().int().min(1).max(3),
+  model_dipakai: z.string(),
+});
+
+// Bentuk galat untuk semua endpoint
+export const Galat = z.object({
+  galat: z.object({
+    kode: z.enum(["INPUT_TIDAK_VALID", "BELUM_MASUK", "FOTO_TERLALU_BESAR",
+      "KUOTA_HABIS", "AI_GAGAL", "GALAT_SERVER"]),
+    pesan: z.string(),                        // bahasa Indonesia, aman ditampilkan ke pengguna
+  }),
+});
+
+export type Alat = z.infer<typeof Alat>;
+export type Pantangan = z.infer<typeof Pantangan>;
+export type JenisMasakan = z.infer<typeof JenisMasakan>;
+export type NamaBahan = z.infer<typeof NamaBahan>;
+export type Profil = z.infer<typeof Profil>;
+export type PermintaanKenali = z.infer<typeof PermintaanKenali>;
+export type BahanDikenali = z.infer<typeof BahanDikenali>;
+export type JawabanKenali = z.infer<typeof JawabanKenali>;
+export type BahanFinal = z.infer<typeof BahanFinal>;
+export type PermintaanRacik = z.infer<typeof PermintaanRacik>;
+export type RiwayatRingkas = z.infer<typeof RiwayatRingkas>;
+export type BahanResep = z.infer<typeof BahanResep>;
+export type ResepAI = z.infer<typeof ResepAI>;
+export type ResepTampil = z.infer<typeof ResepTampil>;
+export type JawabanRacik = z.infer<typeof JawabanRacik>;
+export type Galat = z.infer<typeof Galat>;

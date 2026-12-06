@@ -1,0 +1,9 @@
+{
+  "bahan": [
+    { "nama": "telur", "yakin": true, "tampak_hampir_busuk": false },
+    { "nama": "bayam", "yakin": true, "tampak_hampir_busuk": true },
+    { "nama": "bawang putih", "yakin": false, "tampak_hampir_busuk": false },
+    { "nama": "nasi", "yakin": true, "tampak_hampir_busuk": false }
+  ],
+  "model_dipakai": "contoh"
+}

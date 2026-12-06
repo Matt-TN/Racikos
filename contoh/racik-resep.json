@@ -1,0 +1,93 @@
+{
+  "resep": [
+    {
+      "nama_menu": "Telur dadar bayam",
+      "waktu_menit": 15,
+      "porsi": 1,
+      "alat": ["teflon"],
+      "bahan": [
+        { "nama": "telur", "takaran": "2 butir", "sumber": "ada", "menggantikan": null },
+        { "nama": "bayam", "takaran": "1 genggam", "sumber": "ada", "menggantikan": null },
+        { "nama": "garam", "takaran": "sejumput", "sumber": "dasar", "menggantikan": null },
+        { "nama": "minyak goreng", "takaran": "1 sdm", "sumber": "dasar", "menggantikan": null }
+      ],
+      "langkah": [
+        "Cuci bayam, tiriskan, lalu iris kasar.",
+        "Kocok telur dengan garam, lalu campur dengan bayam.",
+        "Panaskan minyak di teflon dengan api sedang.",
+        "Tuang adonan, masak sampai bagian bawah kecokelatan, lalu balik.",
+        "Masak sampai telur matang di bagian tengah, lalu angkat."
+      ],
+      "bahan_utama": "telur",
+      "jenis_masakan": "goreng",
+      "skor": 2,
+      "mirip_minggu_ini": false,
+      "hampir_busuk_terpakai": ["bayam"],
+      "pengganti": [],
+      "pantangan_dicek": ["seafood"]
+    },
+    {
+      "nama_menu": "Nasi goreng telur bayam",
+      "waktu_menit": 15,
+      "porsi": 1,
+      "alat": ["kompor", "teflon"],
+      "bahan": [
+        { "nama": "nasi", "takaran": "1 piring", "sumber": "ada", "menggantikan": null },
+        { "nama": "telur", "takaran": "1 butir", "sumber": "ada", "menggantikan": null },
+        { "nama": "bayam", "takaran": "1 genggam", "sumber": "ada", "menggantikan": null },
+        { "nama": "bawang putih", "takaran": "2 siung", "sumber": "ada", "menggantikan": null },
+        { "nama": "minyak goreng", "takaran": "1 sdm", "sumber": "dasar", "menggantikan": null },
+        { "nama": "kecap manis", "takaran": "1 sdm", "sumber": "dasar", "menggantikan": null },
+        { "nama": "garam", "takaran": "1/2 sdt", "sumber": "dasar", "menggantikan": null },
+        { "nama": "gula", "takaran": "1/4 sdt", "sumber": "pengganti", "menggantikan": "kaldu bubuk" }
+      ],
+      "langkah": [
+        "Cuci bayam lalu iris kasar, dan cincang bawang putih.",
+        "Panaskan minyak goreng di teflon di atas kompor dengan api sedang.",
+        "Tumis bawang putih sampai harum, lalu masukkan telur dan orak-arik sampai matang.",
+        "Masukkan nasi, kecap manis, garam, dan gula sebagai pengganti kaldu bubuk, lalu aduk rata.",
+        "Masukkan bayam, masak sebentar sampai bayam layu dan semua tercampur, lalu sajikan."
+      ],
+      "bahan_utama": "nasi",
+      "jenis_masakan": "tumis",
+      "skor": 1,
+      "mirip_minggu_ini": false,
+      "hampir_busuk_terpakai": ["bayam"],
+      "pengganti": [
+        { "nama": "gula", "menggantikan": "kaldu bubuk" }
+      ],
+      "pantangan_dicek": ["seafood"]
+    },
+    {
+      "nama_menu": "Nasi telur kecap rice cooker",
+      "waktu_menit": 20,
+      "porsi": 1,
+      "alat": ["rice_cooker"],
+      "bahan": [
+        { "nama": "nasi", "takaran": "1 piring", "sumber": "ada", "menggantikan": null },
+        { "nama": "telur", "takaran": "1 butir", "sumber": "ada", "menggantikan": null },
+        { "nama": "bawang putih", "takaran": "1 siung", "sumber": "ada", "menggantikan": null },
+        { "nama": "kecap manis", "takaran": "1 sdm", "sumber": "dasar", "menggantikan": null },
+        { "nama": "garam", "takaran": "sejumput", "sumber": "dasar", "menggantikan": null },
+        { "nama": "minyak goreng", "takaran": "1 sdt", "sumber": "dasar", "menggantikan": null }
+      ],
+      "langkah": [
+        "Cincang halus bawang putih.",
+        "Olesi bagian dalam panci rice cooker dengan minyak goreng, lalu tekan tombol cook.",
+        "Masukkan bawang putih dan tumis sebentar sampai harum.",
+        "Pecahkan telur, lalu aduk bersama nasi, kecap manis, dan garam.",
+        "Tutup rice cooker dan masak sampai telur matang dan nasi hangat, lalu sajikan."
+      ],
+      "bahan_utama": "nasi",
+      "jenis_masakan": "nasi",
+      "skor": 0,
+      "mirip_minggu_ini": true,
+      "hampir_busuk_terpakai": [],
+      "pengganti": [],
+      "pantangan_dicek": ["seafood"]
+    }
+  ],
+  "ditolak": [{ "alasan": "alat: Microwave", "jumlah": 1 }],
+  "percobaan": 2,
+  "model_dipakai": "contoh"
+}
