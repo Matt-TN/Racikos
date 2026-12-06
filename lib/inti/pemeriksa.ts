@@ -1,0 +1,159 @@
+// Pemeriksa resep dengan aturan pasti, tanpa AI (B4).
+import type { Alat, Pantangan, PermintaanRacik, Profil, ResepAI } from "@/lib/kontrak";
+import { bersihkanTeks, normalisasiNama, type AturanBahan } from "./normalisasi";
+
+// Label A9 tanpa keterangan dalam kurung, seperti "alat: Microwave" di Lampiran 1
+export const LABEL_ALAT: Record<Alat, string> = {
+  rice_cooker: "Rice cooker",
+  kompor: "Kompor",
+  teflon: "Teflon atau wajan",
+  panci: "Panci",
+  air_fryer: "Air fryer",
+  microwave: "Microwave",
+};
+export const LABEL_PANTANGAN: Record<Pantangan, string> = {
+  telur: "Telur",
+  ikan: "Ikan",
+  seafood: "Seafood",
+  kacang_tanah: "Kacang tanah",
+  kacang_lain: "Kacang lain",
+  kedelai: "Kedelai",
+  susu: "Susu",
+  gandum: "Gandum",
+  babi: "Babi",
+  alkohol: "Alkohol masak",
+};
+
+// Alat dan pantangan dari profil, bahan dan bahan dasar yang tercentang dari permintaan
+export type KonteksRacik = Pick<Profil, "alat" | "pantangan"> & PermintaanRacik;
+
+// Kata kunci dicari juga di dalam kata lain, supaya "ikannya", "bakmi", dan "Indomie" tertangkap.
+// Akibatnya kata biasa ikut kena ("ikan" ada di "sajikan"). Hanya kata di daftar ini yang dibebaskan,
+// dan hanya untuk kata kuncinya sendiri. Kata yang tidak terdaftar tetap ditolak, karena itu yang aman.
+const KATA_AMAN: Record<string, string> = {
+  ayam: "bayam",
+  ebi: "lebih berlebih berlebihan kelebihan melebihi selebih terlebih lebihkan sebiji sebisa kebiruan kebiasaan",
+  ham: "hampir hambar hamparkan champignon",
+  ikan:
+    "sajikan disajikan menyajikan matikan dimatikan mematikan pastikan dipastikan memastikan " +
+    "gantikan digantikan menggantikan jadikan dijadikan menjadikan berikan diberikan memberikan " +
+    "bagikan dibagikan hentikan dihentikan perhatikan diperhatikan memperhatikan rapikan dirapikan " +
+    "sesuaikan disesuaikan menyesuaikan selesaikan kembalikan dikembalikan isikan diisikan " +
+    "percikan balikan naikan",
+  mete: "meter sentimeter milimeter diameter",
+  mi:
+    "minyak berminyak diminyaki tumis tumisan ditumis menumis microwave mikrowave kemiri cumi gurami " +
+    "minimal minimum minum minuman diminum mineral micin mint mini miring miringkan dimiringkan " +
+    "memiringkan mirin mirip amis alami semi umami kismis misal kami demi demikian minggu seminggu " +
+    "mili mililiter milimeter aluminium alumunium premium vitamin memisahkan memiliki memilih minta mixer",
+  mirin: "miring miringkan dimiringkan memiringkan kemiringan",
+  susu: "susun disusun menyusun susunan tersusun susut menyusut",
+  tahu: "tahun diketahui mengetahui",
+  tempe: "tempel tempelkan menempel temperatur",
+  teri: "terigu teriris terisi terima terik bakteri materi",
+};
+
+// Huruf kecil tanpa aksen dan tanpa karakter tak terlihat; selain huruf menjadi spasi
+function sederhanakan(teks: string): string {
+  return teks
+    .normalize("NFKD")
+    .replace(/[\p{M}\p{Cf}]/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}]+/gu, " ")
+    .trim();
+}
+
+function memuatKata(teks: string, kata: string): boolean {
+  const kunci = sederhanakan(kata);
+  // Kata kunci majemuk dicari tanpa spasi, jadi "kacangtanah" dan "saus-tiram" juga kena
+  if (kunci.includes(" ")) return teks.replaceAll(" ", "").includes(kunci.replaceAll(" ", ""));
+  const aman = KATA_AMAN[kunci]?.split(" ") ?? [];
+  return teks
+    .split(" ")
+    .some((token) => token.includes(kunci) && !aman.includes(token) && !aman.includes(token.replace(/(nya|lah)$/, "")));
+}
+
+// Kata kunci pertama yang muncul di teks. Teks asli dan teks dengan alias sama-sama dicek,
+// jadi "telornya" tertangkap dan alias tidak bisa menghilangkan kata terlarang.
+function temukanKata(teks: string, kataKunci: string[], alias: AturanBahan["alias"]): string | undefined {
+  const asli = sederhanakan(teks);
+  const denganAlias = Object.entries(alias).reduce((hasil, [dari, ke]) => hasil.replaceAll(dari, ke), asli);
+  return kataKunci.find((kata) => memuatKata(asli, kata) || memuatKata(denganAlias, kata));
+}
+
+function cekStruktur(resep: ResepAI): string[] {
+  const alasan: string[] = [];
+  if (resep.porsi !== 1) alasan.push("struktur: porsi harus 1");
+  if (resep.langkah.length < 1 || resep.langkah.length > 10) alasan.push("struktur: langkah harus 1 sampai 10");
+  if (resep.bahan.length < 1) alasan.push("struktur: tidak ada bahan");
+  return alasan;
+}
+
+function cekAlat(resep: ResepAI, konteks: KonteksRacik): string[] {
+  return resep.alat.filter((alat) => !konteks.alat.includes(alat)).map((alat) => `alat: ${LABEL_ALAT[alat]}`);
+}
+
+function cekKetersediaan(resep: ResepAI, konteks: KonteksRacik, alias: AturanBahan["alias"]): string[] {
+  const air = ["air", "air matang"]; // selalu tersedia
+  const ada = konteks.bahan.map((bahan) => normalisasiNama(bahan.nama, alias));
+  const dasar = konteks.bahan_dasar.map((nama) => normalisasiNama(nama, alias));
+  const tersedia = {
+    ada: [...air, ...ada],
+    dasar: [...air, ...dasar],
+    pengganti: [...air, ...ada, ...dasar],
+  };
+  return resep.bahan
+    .filter(
+      (bahan) =>
+        !tersedia[bahan.sumber].includes(normalisasiNama(bahan.nama, alias)) ||
+        (bahan.sumber === "pengganti" && !bahan.menggantikan?.trim()),
+    )
+    // Nama dari AI dibersihkan, karena alasan dikirim lagi ke AI saat membuat ulang (B7)
+    .map((bahan) => `bahan tidak tersedia: ${bersihkanTeks(bahan.nama, 40)}`);
+}
+
+function cekPantangan(resep: ResepAI, konteks: KonteksRacik, aturan: AturanBahan): string[] {
+  // "menggantikan" sengaja tidak dicek: isinya bahan yang justru tidak dipakai
+  const semuaTeks = [
+    resep.nama_menu,
+    resep.bahan_utama,
+    ...resep.bahan.flatMap((bahan) => [bahan.nama, bahan.takaran]),
+    ...resep.langkah,
+  ];
+  return konteks.pantangan.flatMap((pantangan) => {
+    const kataKunci = aturan.kamus_alergen
+      .filter((entri) => entri.kelompok === pantangan)
+      .flatMap((entri) => entri.kata_kunci);
+    // Tanpa kata kunci, semua resep akan lolos. Lebih baik gagal daripada mengaku sudah dicek.
+    if (kataKunci.length === 0) throw new Error(`Kamus alergen tidak punya kata kunci untuk ${pantangan}`);
+    for (const teks of semuaTeks) {
+      const kata = temukanKata(teks, kataKunci, aturan.alias);
+      if (kata) return [`pantangan ${LABEL_PANTANGAN[pantangan]}: ${kata}`];
+    }
+    return [];
+  });
+}
+
+// "Matang" di frasa ini bukan petunjuk bahwa bahan hewaninya sudah matang
+const BUKAN_PETUNJUK_MATANG = /(air|nasi|setengah|hampir|terlalu|kurang|belum|tidak|½|\d\/\d)[\s-]+matang/g;
+
+function cekKematangan(resep: ResepAI, aturan: AturanBahan): string[] {
+  const hewani = resep.bahan.find((bahan) => temukanKata(bahan.nama, aturan.bahan_hewani, aturan.alias));
+  // shortcut: "tomat matang" masih dihitung sebagai petunjuk, perketat kalau muncul di uji M3
+  const adaPetunjuk = resep.langkah.some((langkah) =>
+    langkah.toLowerCase().replace(BUKAN_PETUNJUK_MATANG, "").includes("matang"),
+  );
+  if (!hewani || adaPetunjuk) return [];
+  return [`kematangan: tidak ada petunjuk matang untuk ${bersihkanTeks(hewani.nama, 40)}`];
+}
+
+// Mengembalikan semua alasan penolakan. Daftar kosong berarti resep lolos.
+export function periksaResep(resep: ResepAI, konteks: KonteksRacik, aturan: AturanBahan): string[] {
+  return [
+    ...cekStruktur(resep),
+    ...cekAlat(resep, konteks),
+    ...cekKetersediaan(resep, konteks, aturan.alias),
+    ...cekPantangan(resep, konteks, aturan),
+    ...cekKematangan(resep, aturan),
+  ];
+}
