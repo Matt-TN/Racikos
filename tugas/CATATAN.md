@@ -58,3 +58,33 @@ Format:
 9. `PRD.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `PRODUCT.md`, `referensi/laporan/`, dan dua file tugas belum di-commit, karena tidak termasuk file tahap mana pun. Boleh saya commit? `README.md` juga masih teks bawaan Next.js; mau diganti README Racikos yang singkat?
 
 - Untuk agen berikutnya: Supabase dan login belum dimulai, menunggu jawaban nomor 1 sampai 3. Route M3 memanggil `periksaResep(resep, { alat, pantangan, bahan, bahan_dasar }, aturan)`, dengan `bahan_dasar` dari permintaan (yang tercentang), bukan dari profil, lalu `urutkanResep`.
+
+## 2026-12-06, Claude Code, jawaban Matthew dan M0 tanpa akun
+
+- Dibuat dari jawaban Matthew (PRD diubah lebih dulu untuk nomor 4, 5, 7, 8):
+  - Nomor 3: `cacheComponents` dan `partialPrefetching` dimatikan.
+  - Nomor 4: 18 kata masuk kamus, semua kelompok masih "belum dicek kelompok". Kata sehari-hari seperti "harum", "rumput", "meleleh", dan "memindahkan" dibebaskan dan ikut dites. Dari 877 kata yang dicoba dengan kamus ini, 23 masih salah ditolak, hampir semuanya kata yang jarang ada di resep.
+  - Nomor 5: tujuh bahan hewani ditambahkan. Nomor 6: tidak diubah.
+  - Nomor 7: alat yang disebut jelas di langkah ikut dicek; "panci rice cooker" tidak dihitung sebagai panci.
+  - Nomor 8: batas `nama_menu` dan `bahan_utama` di A8 dan `lib/kontrak.ts` sama dengan tabel `riwayat`.
+  - Nomor 9: dokumen proyek di-commit setelah dicek, dan README diganti.
+- Dibuat untuk M0: `lib/supabase/` (klien browser, server, proxy), `proxy.ts`, `/api/status`, `/masuk`, `/privasi`, halaman sementara `/racik` dan `/profil-awal`, tombol Keluar, dan `skrip/cek-rls.ts` (`npm run cek-rls`). Semua halaman wajib masuk kecuali `/`, `/masuk`, dan `/privasi`. Tampilannya sengaja polos; desain di M4. Skrip cek RLS juga menulis baris `profil` kalau akun A belum punya, di luar yang ditulis B10.2.
+- Hasil: 79 tes, build, dan lint lolos. Alur daftar, masuk, dan keluar dicoba di browser, dan cookie palsu ditolak, tetapi dengan Supabase tiruan di laptop. **Supabase sungguhan, SQL, RLS, dan Vercel belum dicoba.**
+- Git: repo di https://github.com/Matt-TN/Racikos. Email semua commit diganti ke noreply GitHub sebelum push, jadi hash lama di catatan ini berubah: `d117556` → `5d81d1e`, `d628e28` → `747cf83`, `31c4283` → `d8ccca6`. Seluruh riwayat dicek sebelum push: tidak ada Gmail, kunci, kata sandi, link laporan, atau file terlarang.
+- Gagal atau diblokir: tidak ada.
+- File yang diubah: lihat commit `0500967` dan `48025b5`. File M2 milik Gemini dan `tugas/riset-kamus.md` tidak disentuh dan belum di-commit.
+
+**Yang dibutuhkan dari Matthew**
+
+1. Setuju menambah hak akses tabel ke A10? Proyek Supabase baru bisa tidak memberi hak akses otomatis, sehingga pengguna yang sudah masuk pun ditolak (galat 42501). Kalau setuju, jalankan ini setelah `0001_awal.sql`, lalu kabari saya supaya A10 diperbarui dan SQL-nya disimpan sebagai `supabase/0002_hak_akses.sql`:
+
+   ```sql
+   revoke all on profil, riwayat, sesi_racik from anon, authenticated;
+   grant select, insert, update, delete on profil, riwayat, sesi_racik to authenticated;
+   ```
+2. "sosis" saya masukkan ke telur, kedelai, susu, gandum, dan babi; "nugget" ke kelompok yang sama kecuali babi. Akibatnya pengguna dengan pantangan babi tidak pernah mendapat resep sosis, termasuk sosis ayam halal. Dibiarkan, atau sosis dikeluarkan dari babi?
+3. Kapan data uji dihapus (D6 nomor 8)? Tanggalnya harus ada di `/privasi` sebelum penguji mendaftar.
+4. `tugas/riset-kamus.md` (riset Gemini) boleh di-commit? Kandidat katanya belum dimasukkan ke kamus; kelompok yang memilih.
+5. "oven" tidak ada di daftar alat A9, jadi langkah "panggang di oven" masih lolos. Ditolak juga?
+
+- Untuk agen berikutnya: setiap API route selain `/api/status` memanggil `ambilIdPengguna()` dari `lib/supabase/server.ts` dan menjawab `BELUM_MASUK` (401) kalau hasilnya null; `proxy.ts` sengaja tidak menjaga `/api/`. Jangan memakai `getSession` di server. Sisa M0: jalankan SQL dan `npm run cek-rls`, pasang di Vercel, lalu uji foto di kedua HP.
