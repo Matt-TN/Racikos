@@ -114,6 +114,7 @@ describe("pantangan (PRD B9 tes 4)", () => {
     const langkah = [
       "Iris terlebih dahulu, jangan lebih dari 1 sentimeter, lalu susun di piring.",
       "Panaskan minyak, tumis kemiri sampai hampir kecokelatan, lalu matikan api.",
+      "Tuang air sedikit demi sedikit.",
       "Pastikan minyaknya sudah panas. Sajikan selagi hangat.",
     ];
     expect(periksa({ langkah }, { pantangan: ["seafood", "ikan", "gandum", "susu"] })).toEqual([]);

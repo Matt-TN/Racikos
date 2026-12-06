@@ -42,6 +42,7 @@ Format:
 - Review tahap 1 (`d117556`): `lib/kontrak.ts` sama persis dengan A8 ditambah `export type`; kata kunci kamus, `bahan_hewani`, dan `alias` sama dengan B6; ketiga resep contoh lolos pemeriksa; dari `.env*` hanya `.env.example` yang masuk Git, `arsip/` dan `referensi/taste/` tidak masuk; Smart App Control tidak memblokir build, tes, atau lint saat saya jalankan (`npm run dev` hanya dicek Gemini).
 - Diperbaiki di commit `31c4283`: `lang="id"`, judul dan deskripsi halaman berbahasa Indonesia (`app/layout.tsx`), tema gelap bawaan dihapus (`app/globals.css`).
 - Gagal atau diblokir: tidak ada.
+- Belum yakin: `KATA_AMAN` baru dicoba dengan 45 kalimat resep dan draf kamus, jadi seberapa sering resep aman ikut ditolak belum terukur. Pantangan gandum ("mi", "kecap"), kedelai ("kecap"), dan ikan paling mungkin mendapat kurang dari 3 resep; ukur dengan 10 daftar bahan di B11.
 - File yang diubah: file di atas dan `tugas/CATATAN.md`.
 
 **Pertanyaan untuk Matthew**
@@ -52,7 +53,7 @@ Format:
 4. Kamus alergen (M1, kelompok): dengan kata kunci B6 sekarang, teks ini **lolos** padahal bisa berisi alergen: "terigu" tanpa "tepung", "makaroni", "mayo", "mayonaise", "omelet", "dadar", "lele", "salmon", "trasi", "saus kacang", "kacang goreng", "cream", "margarin", "sosis", "nugget", "pork", "wine", "rum". Mana yang ditambahkan? Jangan dipakai penguji yang punya alergi sebelum ini selesai.
 5. `bahan_hewani` juga belum memuat lele, salmon, tuna, kepiting, sosis, bakso, dan nugget, jadi resepnya tidak wajib punya petunjuk matang. Ditambahkan?
 6. "jamur tiram" ditolak untuk pantangan seafood dan "pasta tomat" untuk gandum, karena kata kuncinya "tiram" dan "pasta". Dibiarkan (aman) atau dikecualikan?
-7. Cek alat hanya membaca field `alat` (B4). Langkah "panaskan di microwave" tetap lolos kalau AI lupa mencantumkan microwave di field itu. Langkah perlu ikut dicek?
+7. Cek alat hanya membaca field `alat` (B4). Langkah "panaskan di microwave" tetap lolos kalau AI lupa mencantumkan microwave di field itu. Begitu juga bahan hewani yang hanya disebut di langkah: cek kematangan tidak melihatnya. Langkah perlu ikut dicek?
 8. A8 dan A10 tidak cocok: di `ResepAI`, `bahan_utama` tanpa batas panjang dan `nama_menu` boleh kosong, sedangkan tabel `riwayat` mewajibkan 1 sampai 40 dan 1 sampai 80 huruf. Resep seperti itu tampil, tetapi "Selesai masak" gagal disimpan. Boleh A8 diubah menjadi `min(1).max(40)` dan `min(1).max(80)`?
 9. `PRD.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `PRODUCT.md`, `referensi/laporan/`, dan dua file tugas belum di-commit, karena tidak termasuk file tahap mana pun. Boleh saya commit? `README.md` juga masih teks bawaan Next.js; mau diganti README Racikos yang singkat?
 
