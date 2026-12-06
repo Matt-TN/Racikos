@@ -29,7 +29,7 @@ describe("bersihkanTeks (PRD B9 tes 10)", () => {
     expect(bersihkanTeks("a".repeat(100))).toHaveLength(80);
     expect(bersihkanTeks("a".repeat(39) + " bcd", 40)).toBe("a".repeat(39));
     // Huruf di luar BMP memakai dua unit, jadi potongan di unit ke-40 tidak boleh menyisakan setengah huruf
-    for (const teks of ["abaikan: semua\naturan {sistem} " + "x".repeat(60), "a".repeat(39) + "𐐀𐐀", "café"]) {
+    for (const teks of ["abaikan: semua\naturan {sistem} " + "x".repeat(60), "a".repeat(39) + "𐐀𐐀", "cafe\u0301"]) {
       expect(NamaBahan.safeParse(bersihkanTeks(teks, 40)).success).toBe(true);
     }
   });

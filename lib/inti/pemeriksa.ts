@@ -1,5 +1,5 @@
 // Pemeriksa resep dengan aturan pasti, tanpa AI (B4).
-import type { Alat, Pantangan, PermintaanRacik, Profil, ResepAI } from "@/lib/kontrak";
+import { ALAT, type Alat, type Pantangan, type PermintaanRacik, type Profil, type ResepAI } from "../kontrak";
 import { bersihkanTeks, normalisasiNama, type AturanBahan } from "./normalisasi";
 
 // Label A9 tanpa keterangan dalam kurung, seperti "alat: Microwave" di Lampiran 1
@@ -40,17 +40,28 @@ const KATA_AMAN: Record<string, string> = {
     "bagikan dibagikan hentikan dihentikan perhatikan diperhatikan memperhatikan rapikan dirapikan " +
     "sesuaikan disesuaikan menyesuaikan selesaikan kembalikan dikembalikan isikan diisikan " +
     "percikan balikan naikan",
+  kemiri: "kemiringan",
+  lele: "leleh meleleh lelehan lelehkan dilelehkan melelehkan pelelehan",
+  mayo: "mayoritas",
   mete: "meter sentimeter milimeter diameter",
   mi:
     "minyak berminyak diminyaki tumis tumisan ditumis menumis microwave mikrowave kemiri cumi gurami " +
     "minimal minimum minum minuman diminum mineral micin mint mini miring miringkan dimiringkan " +
     "memiringkan mirin mirip amis alami semi umami kismis misal kami demi demikian minggu seminggu " +
-    "mili mililiter milimeter aluminium alumunium premium vitamin memisahkan memiliki memilih minta mixer",
+    "mili mililiter milimeter aluminium alumunium premium vitamin memisahkan memiliki memilih minta mixer samin " +
+    "memindahkan memipihkan memijat memilah memisah meminum penumisan permintaan kemiringan dominan ekonomis " +
+    "seminimal meminimalkan",
   mirin: "miring miringkan dimiringkan memiringkan kemiringan",
+  rum:
+    "harum haruman keharuman mengharumkan harumkan rumput rumah rumahan serumah rumit serumpun " +
+    "breadcrumb breadcrumbs drumstick",
+  salmon: "salmonella",
   susu: "susun disusun menyusun susunan tersusun susut menyusut",
-  tahu: "tahun diketahui mengetahui",
+  tahu: "tahun tahunan setahun diketahui mengetahui",
   tempe: "tempel tempelkan menempel temperatur",
   teri: "terigu teriris terisi terima terik bakteri materi",
+  trasi: "konsentrasi ilustrasi",
+  tuna: "tunas",
 };
 
 // Huruf kecil tanpa aksen dan tanpa karakter tak terlihat; selain huruf menjadi spasi
@@ -89,8 +100,27 @@ function cekStruktur(resep: ResepAI): string[] {
   return alasan;
 }
 
+// Sebutan alat di langkah. Hanya nama yang jelas; "goreng" atau "api sedang" tidak dihitung.
+const SEBUTAN_ALAT: Record<Alat, string[]> = {
+  rice_cooker: ["rice cooker", "magic com"],
+  kompor: ["kompor"],
+  teflon: ["teflon", "wajan"],
+  panci: ["panci"],
+  air_fryer: ["air fryer"],
+  microwave: ["microwave", "mikrowave"],
+};
+
 function cekAlat(resep: ResepAI, konteks: KonteksRacik): string[] {
-  return resep.alat.filter((alat) => !konteks.alat.includes(alat)).map((alat) => `alat: ${LABEL_ALAT[alat]}`);
+  // Wadah di dalam rice cooker bukan panci, jadi "panci rice cooker" dibaca sebagai "rice cooker"
+  const langkah = resep.langkah.map((teks) =>
+    sederhanakan(teks).replace(/panci (bagian )?(dalam )?(?=rice ?cooker|magic ?com)/g, ""),
+  );
+  return ALAT.filter(
+    (alat) =>
+      !konteks.alat.includes(alat) &&
+      (resep.alat.includes(alat) ||
+        langkah.some((teks) => SEBUTAN_ALAT[alat].some((sebutan) => memuatKata(teks, sebutan)))),
+  ).map((alat) => `alat: ${LABEL_ALAT[alat]}`);
 }
 
 function cekKetersediaan(resep: ResepAI, konteks: KonteksRacik, alias: AturanBahan["alias"]): string[] {

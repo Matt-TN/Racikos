@@ -7,12 +7,13 @@ import { periksaResep, type KonteksRacik } from "../../lib/inti/pemeriksa";
 const aturan: AturanBahan = {
   versi: "tes",
   kamus_alergen: [
-    { kelompok: "seafood", kata_kunci: ["udang", "ebi", "terasi", "tiram", "saus tiram"], sumber: "tes" },
-    { kelompok: "ikan", kata_kunci: ["ikan", "teri"], sumber: "tes" },
-    { kelompok: "telur", kata_kunci: ["telur"], sumber: "tes" },
+    { kelompok: "seafood", kata_kunci: ["udang", "ebi", "terasi", "trasi", "tiram", "saus tiram"], sumber: "tes" },
+    { kelompok: "ikan", kata_kunci: ["ikan", "teri", "lele", "salmon"], sumber: "tes" },
+    { kelompok: "telur", kata_kunci: ["telur", "mayo"], sumber: "tes" },
     { kelompok: "gandum", kata_kunci: ["tepung terigu", "mi"], sumber: "tes" },
     { kelompok: "kacang_tanah", kata_kunci: ["kacang tanah"], sumber: "tes" },
     { kelompok: "susu", kata_kunci: ["susu"], sumber: "tes" },
+    { kelompok: "alkohol", kata_kunci: ["rum", "mirin"], sumber: "tes" },
   ],
   bahan_hewani: ["ayam", "telur"],
   alias: { telor: "telur", cabe: "cabai" },
@@ -63,6 +64,28 @@ it("menolak alat yang tidak ada di profil (PRD B9 tes 2)", () => {
   expect(periksa({ alat: ["microwave"] }, { alat: ["microwave"] })).toEqual([]);
 });
 
+describe("alat yang disebut di langkah (PRD B9 tes 2)", () => {
+  it.each([
+    ["Panaskan di microwave 2 menit.", ["alat: Microwave"]],
+    ["Masukkan ke airfryer.", ["alat: Air fryer"]],
+    ["Masak di Magic Com.", ["alat: Rice cooker"]],
+    ["Rebus air di panci.", ["alat: Panci"]],
+    ["Rebus air di panci, lalu tuang ke panci rice cooker.", ["alat: Rice cooker", "alat: Panci"]],
+    ["Panaskan wajan di atas kompor.", []],
+  ])("%j", (langkah, alasan) => {
+    expect(periksa({ langkah: [langkah] })).toEqual(alasan);
+  });
+
+  it("tidak menganggap wadah rice cooker sebagai panci", () => {
+    const langkah = ["Olesi panci rice cooker.", "Angkat panci bagian dalam rice cooker."];
+    expect(periksa({ alat: ["rice_cooker"], langkah }, { alat: ["rice_cooker"] })).toEqual([]);
+  });
+
+  it("menyebut alat yang sama satu kali saja", () => {
+    expect(periksa({ alat: ["microwave"], langkah: ["Buka microwave."] })).toEqual(["alat: Microwave"]);
+  });
+});
+
 describe("ketersediaan bahan (PRD B9 tes 3)", () => {
   it.each([
     ["ada, tidak di daftar", bahan("tomat"), ["bahan tidak tersedia: tomat"]],
@@ -102,10 +125,14 @@ describe("pantangan (PRD B9 tes 4)", () => {
     ["gandum", "Tiriskan minya."],
     ["gandum", "Siapkan bakmi."],
     ["telur", "Kocok telornya."],
-    ["telur", "Kocok te​lur2."],
+    ["telur", "Kocok te\u200Blur2."],
     ["kacang_tanah", "Taburkan kacang-tanah."],
     ["kacang_tanah", "Taburkan kacangtanah."],
-    ["susu", "Tuang SUSU cair."],
+    ["susu", "Tuang SUSU\u00A0cair."],
+    ["alkohol", "Tambahkan rum."],
+    ["alkohol", "Tuang rumnya sampai harum."],
+    ["ikan", "Goreng lelenya."],
+    ["telur", "Oles mayonnaise."],
   ] as const)("pantangan %s menolak %j", (pantangan, langkah) => {
     expect(periksa({ langkah: [langkah] }, { pantangan: [pantangan] })).toHaveLength(1);
   });
@@ -115,9 +142,13 @@ describe("pantangan (PRD B9 tes 4)", () => {
       "Iris terlebih dahulu, jangan lebih dari 1 sentimeter, lalu susun di piring.",
       "Panaskan minyak, tumis kemiri sampai hampir kecokelatan, lalu matikan api.",
       "Tuang air sedikit demi sedikit.",
+      "Tumis sampai harum dan keharumannya keluar, lalu taburi rumput laut ala rumahan.",
+      "Tunggu sampai cokelat meleleh. Lelehkan sisanya, lalu tuang lelehannya.",
+      "Masak sampai matang supaya bakteri salmonella mati, dengan konsentrasi garam rendah.",
+      "Miringkan mangkuk sebelum memindahkan adonan. Mayoritas isinya sudah tercampur.",
       "Pastikan minyaknya sudah panas. Sajikan selagi hangat.",
     ];
-    expect(periksa({ langkah }, { pantangan: ["seafood", "ikan", "gandum", "susu"] })).toEqual([]);
+    expect(periksa({ langkah }, { pantangan: ["seafood", "ikan", "gandum", "susu", "telur", "alkohol"] })).toEqual([]);
   });
 
   it("tetap menolak bahan terlarang yang disebut bersama kata biasa", () => {

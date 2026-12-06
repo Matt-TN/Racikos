@@ -68,13 +68,13 @@ export const BahanResep = z.object({
 });
 // Bentuk satu resep yang diminta dari Gemini
 export const ResepAI = z.object({
-  nama_menu: z.string().max(80),
+  nama_menu: z.string().min(1).max(80),       // batas sama dengan tabel riwayat (A10)
   waktu_menit: z.number().int().min(1).max(120),
   porsi: z.number().int(),                    // harus 1
   alat: z.array(Alat),                        // di skema untuk Gemini dibatasi ke alat di profil
   bahan: z.array(BahanResep).min(1),
   langkah: z.array(z.string()).min(1).max(10),
-  bahan_utama: z.string(),                    // contoh "telur", "ayam", "bayam"
+  bahan_utama: z.string().min(1).max(40),     // contoh "telur", "ayam", "bayam"; batas sama dengan tabel riwayat
   jenis_masakan: JenisMasakan,
 });
 // Bentuk resep yang dikirim API ke halaman

@@ -1,36 +1,24 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Racikos
 
-## Getting Started
+Aplikasi web untuk mahasiswa BINUS yang tinggal di kos. Foto bahan yang ada, cek daftarnya, lalu dapatkan tiga resep satu porsi yang cocok dengan alat masak dan pantangan makananmu.
 
-First, run the development server:
+Prototype tugas akhir Intelligent Automation, Kelompok 1. Resep dibuat AI, lalu dicek dengan aturan alat, bahan, pantangan, dan kematangan. Kamus alergennya masih draf, jadi jangan diandalkan kalau kamu punya alergi.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Menjalankan di laptop
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Butuh Node.js 22.18 atau lebih baru.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. `npm ci`
+2. Salin `.env.example` menjadi `.env.local`, lalu isi sendiri nilainya. File ini tidak masuk Git.
+3. `npm run dev`, lalu buka http://localhost:3000
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Perintah | Guna |
+|---|---|
+| `npm test` | Tes aturan dan kontrak, tanpa internet |
+| `npm run build` | Cek build produksi |
+| `npm run lint` | Cek gaya kode |
+| `npm run cek-rls` | Cek bahwa pengguna tidak bisa membaca data pengguna lain (butuh dua akun uji, PRD B10.2) |
 
-## Learn More
+## Sebelum mengubah kode
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Baca [PRD.md](PRD.md) untuk cakupan, kontrak, dan database, dan [AGENTS.md](AGENTS.md) untuk aturan kerja. Serah terima antaragen ada di [tugas/CATATAN.md](tugas/CATATAN.md).
