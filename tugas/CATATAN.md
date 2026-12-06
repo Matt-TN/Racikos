@@ -29,3 +29,31 @@ Format:
 - Belum yakin: (1) `create-next-app` Next.js 16.5.0 menyalakan `cacheComponents: true` dan `partialPrefetching: true` di `next.config.ts` secara default — perlu dicek saat M0 apakah cocok dengan sesi `@supabase/ssr`; (2) `app/layout.tsx` masih memakai starter `Geist`/`Geist_Mono` (`next/font/google`), `<html lang="en">`, dan judul `"Create Next App"` (belum diubah karena desain masuk M4); (3) dokumen awal (`PRD.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `PRODUCT.md`, `referensi/laporan/`, `tugas/`) belum ikut di-commit karena commit Tahap 1 dibatasi hanya ke file buatan Gemini.
 - File yang diubah: `.gitignore`, `.env.example`, `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `README.md`, `app/favicon.ico`, `app/globals.css`, `app/layout.tsx`, `app/page.tsx`, `lib/kontrak.ts`, `contoh/kenali-bahan.json`, `contoh/racik-resep.json`, `contoh/galat-kuota.json`, `tes/kontrak.test.ts`, `data/aturan-bahan.json`, `tugas/CATATAN.md`. Tidak menyentuh `app/api/`, `lib/supabase/`, `supabase/`, `lib/inti/`, atau `tes/inti/`.
 - Untuk agen berikutnya: Claude Code mereview commit `d117556`, lalu melanjutkan sisa M0 (Supabase, RLS, `app/api/status`, login, cek sesi, `skrip/cek-rls.ts`, serta cek kompatibilitas `cacheComponents`/`partialPrefetching` di `next.config.ts` dengan `@supabase/ssr`). Di PowerShell laptop ini gunakan `npm.cmd` / `npx.cmd`.
+
+## 2026-12-06, Claude Code, M3 inti dan review tahap 1
+
+- Dibuat: `lib/inti/normalisasi.ts`, `pemeriksa.ts`, `pengurut.ts`, `preferensi.ts`, tesnya di `tes/inti/` (B9 tes 1 sampai 7 dan bagian `bersihkanTeks` dari tes 10), dan `supabase/0001_awal.sql` yang disalin dengan skrip dari A10. Commit `d628e28`. `npm test` 63/63 lolos; build, lint, dan cek tipe bersih. SQL belum pernah dijalankan. Pertanyaan "bagian server atau aplikasi" dilewati karena file tugas sudah menentukan file saya.
+- Keputusan saya di pemeriksa, semuanya ke arah menolak lebih banyak (B4):
+  - Kata kunci pantangan dicari juga di dalam kata lain, jadi "ikannya", "mie", dan "Indomie" kena. Kata biasa yang kebetulan memuatnya ("sajikan", "minyak", "lebih") dibebaskan lewat daftar `KATA_AMAN` di `pemeriksa.ts`. Kata yang tidak terdaftar tetap ditolak. Kalau saat uji M3 ada kata biasa yang membuat resep ditolak, tambahkan ke daftar itu.
+  - `takaran` dan `bahan_utama` ikut dicek. `menggantikan` tidak, karena isinya bahan yang tidak dipakai.
+  - "air matang", "nasi matang", "setengah matang", dan sejenisnya tidak dihitung sebagai petunjuk matang. "tomat matang" masih dihitung.
+  - Kalau kamus tidak punya kata kunci untuk sebuah pantangan, pemeriksa melempar galat, bukan meloloskan resep.
+  - Label di alasan memakai bentuk pendek A9 ("Seafood", "Kompor"), seperti di Lampiran 1.
+- Review tahap 1 (`d117556`): `lib/kontrak.ts` sama persis dengan A8 ditambah `export type`; kata kunci kamus, `bahan_hewani`, dan `alias` sama dengan B6; ketiga resep contoh lolos pemeriksa; dari `.env*` hanya `.env.example` yang masuk Git, `arsip/` dan `referensi/taste/` tidak masuk; Smart App Control tidak memblokir build, tes, atau lint saat saya jalankan (`npm run dev` hanya dicek Gemini).
+- Diperbaiki di commit `31c4283`: `lang="id"`, judul dan deskripsi halaman berbahasa Indonesia (`app/layout.tsx`), tema gelap bawaan dihapus (`app/globals.css`).
+- Gagal atau diblokir: tidak ada.
+- File yang diubah: file di atas dan `tugas/CATATAN.md`.
+
+**Pertanyaan untuk Matthew**
+
+1. Akun untuk sisa M0: siapa yang membuat repo GitHub (publik), Vercel Hobby, dan Supabase Free (region Singapura)? Google AI Studio baru perlu saat M2. Semuanya paket gratis, dibuat sendiri oleh pemiliknya. Setelah proyek Supabase ada: atur Auth sesuai A10, jalankan `supabase/0001_awal.sql` di SQL Editor, dan buat dua akun uji untuk cek RLS.
+2. **Sebelum push ke repo publik:** semua commit memakai email Gmail pribadimu sebagai author, jadi siapa saja bisa membacanya. Mau diganti ke alamat noreply GitHub? Paling mudah sekarang, selagi commit masih sedikit dan belum di-push. Saya tidak mengubah pengaturan Git.
+3. `cacheComponents` dan `partialPrefetching` (bawaan Next.js 16.5) dimatikan saja? Saran saya ya. Dengan `cacheComponents`, halaman lama disembunyikan dan tidak dilepas, jadi foto di Layar 1 bisa tertahan di memori, dan build menolak `cookies()` di luar `<Suspense>`. Kekurangannya: dokumentasi Next.js menyebut keduanya akan selalu aktif di versi besar berikutnya.
+4. Kamus alergen (M1, kelompok): dengan kata kunci B6 sekarang, teks ini **lolos** padahal bisa berisi alergen: "terigu" tanpa "tepung", "makaroni", "mayo", "mayonaise", "omelet", "dadar", "lele", "salmon", "trasi", "saus kacang", "kacang goreng", "cream", "margarin", "sosis", "nugget", "pork", "wine", "rum". Mana yang ditambahkan? Jangan dipakai penguji yang punya alergi sebelum ini selesai.
+5. `bahan_hewani` juga belum memuat lele, salmon, tuna, kepiting, sosis, bakso, dan nugget, jadi resepnya tidak wajib punya petunjuk matang. Ditambahkan?
+6. "jamur tiram" ditolak untuk pantangan seafood dan "pasta tomat" untuk gandum, karena kata kuncinya "tiram" dan "pasta". Dibiarkan (aman) atau dikecualikan?
+7. Cek alat hanya membaca field `alat` (B4). Langkah "panaskan di microwave" tetap lolos kalau AI lupa mencantumkan microwave di field itu. Langkah perlu ikut dicek?
+8. A8 dan A10 tidak cocok: di `ResepAI`, `bahan_utama` tanpa batas panjang dan `nama_menu` boleh kosong, sedangkan tabel `riwayat` mewajibkan 1 sampai 40 dan 1 sampai 80 huruf. Resep seperti itu tampil, tetapi "Selesai masak" gagal disimpan. Boleh A8 diubah menjadi `min(1).max(40)` dan `min(1).max(80)`?
+9. `PRD.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `PRODUCT.md`, `referensi/laporan/`, dan dua file tugas belum di-commit, karena tidak termasuk file tahap mana pun. Boleh saya commit? `README.md` juga masih teks bawaan Next.js; mau diganti README Racikos yang singkat?
+
+- Untuk agen berikutnya: Supabase dan login belum dimulai, menunggu jawaban nomor 1 sampai 3. Route M3 memanggil `periksaResep(resep, { alat, pantangan, bahan, bahan_dasar }, aturan)`, dengan `bahan_dasar` dari permintaan (yang tercentang), bukan dari profil, lalu `urutkanResep`.
