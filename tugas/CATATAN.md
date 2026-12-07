@@ -155,3 +155,12 @@ Nama menu dicek di dokumentasi Vercel, bukan di dashboard. Yang bertanda (*) tid
 - Belum yakin: pengaturan Auth menurut Matthew sudah selesai, tetapi belum saya cek.
 - File yang diubah: `PRD.md` (B3.4, D6), `tugas/CATATAN.md`. File M2 bagian 2 milik Gemini tidak disentuh.
 - Untuk agen berikutnya: ulangi `npm.cmd run cek-rls` setelah Matthew memperbaiki akun B.
+
+## 2026-12-07, Claude Code, cek RLS lolos
+
+- Hasil: Matthew membuat ulang akun uji B, lalu `npm.cmd run cek-rls` dijalankan lagi ke Supabase sungguhan. **Semua 18 langkah lolos.** B tidak bisa melihat, mengubah, atau menghapus data A, dan tidak bisa menulis `riwayat` atau `sesi_racik` atas nama A. Tanpa masuk, ketiga tabel tidak terbaca. Baris uji sudah dihapus.
+- Gagal atau diblokir: tidak ada. Kode, SQL, dan database tidak diubah.
+- Belum dicoba: daftar, masuk, dan keluar lewat halaman aplikasi dengan Supabase sungguhan, dan Vercel.
+- **Masih wajib sebelum penguji bergabung:** ganti kedua akun uji (kata sandinya lemah) dan tetapkan tanggal hapus data (D6 nomor 8).
+- File yang diubah: `tugas/CATATAN.md`.
+- Untuk agen berikutnya: jalankan `cek-rls` lagi setiap kali skema berubah.
