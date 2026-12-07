@@ -259,6 +259,7 @@ GEMINI_MODEL_CADANGAN=gemini-3.5-flash-lite
   - Pesan untuk lebih dari 40 bahan menyuruh menambah bahan. Sekarang menyebut batas 1 sampai 40.
 - Hasil: 194 tes, build, dan lint lolos. Tidak ada panggilan Gemini sungguhan.
 - Belum dicoba: `lib/klien/gambar.ts` di HP sungguhan (orientasi, HEIC, memori Safari), dan tombol Keluar di browser setelah perubahan ini.
+- Risiko yang masih terbuka: kalau login kedaluwarsa tanpa menekan Keluar lalu orang lain masuk di tab yang sama, bahan dan resep pengguna sebelumnya masih ada di tab itu. Menghapusnya setiap kali masuk akan menutup celah ini, tetapi daftar pengguna yang sama juga ikut hilang.
 - Gagal atau diblokir: tidak ada.
 - File yang diubah: `PRD.md` (B6, C2, D6), `data/aturan-bahan.json`, `komponen/tombol-keluar.tsx`, `lib/klien/`, `tes/klien/`, `tes/aturan-bahan.test.ts`, `tugas/CATATAN.md`. `tugas/m4-logika.md` ikut di-commit tanpa diubah.
 
@@ -270,3 +271,4 @@ GEMINI_MODEL_CADANGAN=gemini-3.5-flash-lite
   - Panggil `setHasilRacik(null)` saat "Cari menu" ditekan dan setelah profil disimpan, supaya resep lama tidak tampil.
   - Catat `dipilih_pada` hanya kalau `sesi.sudahCatatDipilih` masih false, sebelum memanggil `pastikanIdRiwayat`.
   - "Cari menu" butuh minimal satu bahan selain bahan dasar (C3.5). Fungsi untuk syarat ini belum ada.
+  - Saat memanggil `/api/racik-resep`, isi `bahan_dasar` dengan `sesi.bahanDasarDipakai`.
