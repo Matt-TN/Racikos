@@ -35,7 +35,7 @@ A general AI chatbot can also suggest recipes from a photo. Racikos differs in t
 
 ## Capabilities and Constraints
 
-- **Flow:** landing page that doubles as the welcome screen, sign-up (email, password, privacy consent) or log-in, profile stored in the account (cooking tools, dietary restrictions from a fixed list, basic ingredients), photos from camera or gallery or typed ingredients, ingredient check by the student, three AI recipes, recipe detail, "Selesai masak" saves the dish to the account's history with a 1 to 5 rating. Bottom navigation: Racik, Riwayat, Profil.
+- **Flow:** landing page that doubles as the welcome screen, sign-up (email, password, privacy consent) or log-in, profile stored in the account (cooking tools, dietary restrictions from a fixed list, basic ingredients), photos from camera or gallery or typed ingredients, ingredient check by the student, three AI recipes, recipe detail, "Selesai masak" saves the dish to the account's history with a 1 to 5 rating. Bottom navigation: Riwayat, Racik (a large camera button in the middle), Profil.
 - **Intelligent Automation capabilities, as named in the report:** Vision recognises ingredients and suggests "hampir busuk?"; the student confirms (human in the loop); Language writes three recipes in a fixed JSON format; Execution checks tools, ingredient availability, allergens (dictionary, including recipe steps and menu name) and doneness cues, and ranks recipes with a fixed score; Thinking and Learning updates preference weights from history and ratings.
 - **Safety rule:** tools, dietary restrictions and doneness are checked by fixed rules on the server, never trusted to the AI. A recipe that fails is regenerated, at most twice.
 - **Labels:** every recipe card carries "dibuat AI". This disclosure is a safety control required by the report and must stay.
@@ -48,8 +48,8 @@ A general AI chatbot can also suggest recipes from a photo. Racikos differs in t
 ## Brand Commitments
 
 - Name: Racikos, from "racik" (to mix ingredients) and "kos". The report calls the idea "Recipe Recommendation"; the app is Racikos.
-- Visual references made binding by Matthew: `referensi/taste/` (`terra.jpg`, `nepalora.jpg`, `gazu.jpg`, `notosan.png` so far). Matthew is adding more before the design phase, because results from these four still read as AI slop to him. They stay on Matthew's laptop and out of the public repo; `PRD.md` C6.1 describes them in words.
-- Binding bans from Matthew (3 Dec 2026): no gradients or glow effects; no pill-shaped buttons. Emoji and AI-generated images are allowed, but never an AI image presented as the photo of a recipe's result.
+- Visual references made binding by Matthew: `referensi/taste/` (`terra.jpg`, `nepalora.jpg`, `gazu.jpg`, `notosan.png`) for the look, led by `terra.jpg`, plus five phone app screenshots (GoPay, Spotify, Gojek, Tokopedia, Instagram; 7 Dec 2026) for how screens work. Results from the first four alone read as AI slop to him. Chosen direction: works like GoPay and Spotify, looks like the warm paper and food of `terra.jpg` (`PRD.md` C6.3). They stay on Matthew's laptop and out of the public repo; `PRD.md` C6.1 describes them in words.
+- Gradients and pill shapes are allowed only when used well, within the limits in `PRD.md` C6.4 (Matthew, 7 Dec 2026; replaces the full ban of 3 Dec). Glow effects and the usual AI look stay banned. Emoji and AI-generated images are allowed, but never an AI image presented as the photo of a recipe's result.
 - One light theme for the prototype.
 - No em dashes in app text.
 

@@ -37,7 +37,7 @@ File pendamping:
 - `GEMINI.md`: menyuruh Gemini (Antigravity) membaca `AGENTS.md`.
 - `tugas/`: file instruksi per tahap untuk agen yang mengerjakannya, dan `tugas/CATATAN.md` tempat setiap agen menulis serah terima (D1.1).
 - `DESIGN.md`: keputusan visual final, dibuat saat M4 (C6).
-- `referensi/taste/`: gambar referensi tampilan pilihan Matthew. Matthew akan menambah gambar sebelum M4. Hanya disimpan di laptop, tidak masuk repo publik (D2); isinya dijelaskan dengan kata-kata di C6.1.
+- `referensi/taste/`: gambar referensi tampilan pilihan Matthew. Matthew menambah lima tangkapan layar aplikasi HP pada 7 Desember 2026. Hanya disimpan di laptop, tidak masuk repo publik (D2); isinya dijelaskan dengan kata-kata di C6.1.
 - `referensi/laporan/`: Gambar 1 sampai 4 dari laporan. Gambar 3 (arsitektur) masih menggambarkan versi 2 dan akan digambar ulang (D7).
 - `arsip/`: PRD versi 2, hanya di laptop Matthew dan tidak masuk repo. Jangan dipakai untuk membangun.
 
@@ -173,7 +173,7 @@ Riwayat   menu yang pernah dimasak
 Profil    ubah profil, keluar, hapus data
 ```
 
-Navigasi utama (Racik, Riwayat, Profil) ada di bagian bawah layar. Setiap langkah punya alamat sendiri, jadi tombol kembali di browser berjalan wajar.
+Navigasi utama (Riwayat, Racik, Profil) ada di bagian bawah layar, dengan Racik sebagai tombol kamera besar di tengah. Setiap langkah punya alamat sendiri, jadi tombol kembali di browser berjalan wajar.
 
 Gambar acuan: `referensi/laporan/gambar2_usulan.png` (proses), `gambar4_wireframe.png` (empat layar). `gambar3_arsitektur.png` masih versi 2; pakai diagram di A7.
 
@@ -214,7 +214,7 @@ racikos/
     page.tsx                         landing dan sambutan (C3.1)
     masuk/page.tsx                   masuk dan daftar (C3.2)
     privasi/page.tsx                 pemberitahuan privasi (C3.2)
-    (aplikasi)/layout.tsx            wajib masuk; navigasi bawah Racik, Riwayat, Profil
+    (aplikasi)/layout.tsx            wajib masuk; navigasi bawah Riwayat, Racik, Profil (C6.4)
     (aplikasi)/profil-awal/page.tsx  C3.3
     (aplikasi)/racik/page.tsx        Layar 1
     (aplikasi)/racik/cek/page.tsx    Layar 2
@@ -905,11 +905,11 @@ Penulisan catatan uji tidak boleh menghambat pengguna: kalau gagal, alur tetap j
 
 ## C6. Desain
 
-Keputusan visual final (palet, font, komponen) dibuat saat M4 lewat skill impeccable dan dicatat di `DESIGN.md`. M4 dimulai setelah Matthew menambah gambar taste (D1).
+Keputusan visual final (palet, font, komponen) dibuat saat M4 lewat skill impeccable dan dicatat di `DESIGN.md`. Gambar taste baru sudah masuk pada 7 Desember 2026, jadi M4 bisa dimulai.
 
 ### C6.1 Referensi dari Matthew
 
-File di `referensi/taste/`. Tabel ini menjelaskan empat gambar pertama. Menurut Matthew, hasil dari empat gambar ini masih terasa seperti AI slop, jadi ia akan menambah gambar sebelum M4. Setelah itu tabel ini dan C6.3 diperbarui, dan agen yang tidak bisa melihat gambarnya (misalnya Codex di laptop lain) mengikuti deskripsi terbaru di sini.
+File di `referensi/taste/`. Agen yang tidak bisa melihat gambarnya (misalnya Codex di laptop lain) mengikuti deskripsi di sini. Tabel pertama adalah acuan **tampilan**, dengan `terra.jpg` sebagai pemimpin. Menurut Matthew, hasil dari empat gambar ini saja masih terasa seperti AI slop.
 
 | File | Yang diambil |
 |---|---|
@@ -920,23 +920,34 @@ File di `referensi/taste/`. Tabel ini menjelaskan empat gambar pertama. Menurut 
 
 **Yang sama di keempatnya:** tipografi besar dan percaya diri, serif display di tiga dari empat referensi, label kecil huruf kapital berjarak lebar, banyak ruang kosong, palet terbatas dengan satu aksen hangat, satu gambar atau ilustrasi kuat, dan panah "→" di tombol ajakan.
 
+Lima tangkapan layar aplikasi HP (file `WhatsApp Image ...`, 7 Desember 2026) adalah acuan **cara kerja**. Warna, merek, promo, dan kepadatannya tidak ditiru. Isi pribadi di gambar itu (saldo, nama akun) tidak pernah disalin ke kode, teks, atau dokumen.
+
+| Aplikasi | Yang diambil |
+|---|---|
+| GoPay | Tombol QRIS besar di tengah navigasi bawah: di Racikos menjadi tombol kamera Racik yang selalu terjangkau jempol |
+| Spotify | Baris ringkas dengan gambar kecil, nama, dan centang: untuk daftar di Layar 2 |
+| Gojek | Ikon berwarna dengan label pendek: untuk memilih alat masak di Profil |
+| Tokopedia | Kartu putih di atas latar berwarna lembut, dan teks santai seperti "Lanjut cek ini, yuk" |
+| Instagram | Sedikit kata; gambar mendapat ruang paling besar |
+
 ### C6.2 Dua tingkat ekspresi
 
 - **Landing (mode Persuade):** taste tampil penuh, termasuk judul serif raksasa, gaya editorial, satu ilustrasi kuat, dan tekstur kertas. Landing juga menjadi sambutan, jadi tidak boleh memperlambat jalan ke Daftar.
 - **Layar kerja (masuk dan daftar, Layar 1 sampai 4, Riwayat, Profil; mode Operate):** taste masuk lewat empat hal saja: tipografi, palet, kepadatan, dan **satu** ciri khas yang konkret, misalnya kartu resep seperti sobekan kertas resep, atau daftar bahan seperti nota belanja. Tombol, centang, kolom isian, dan navigasi bawah tetap kontrol web standar yang langsung dikenali. Layar kerja tidak boleh terasa seperti poster atau majalah, karena dipakai dengan satu tangan dalam keadaan capek.
 
-### C6.3 Arah yang dijelajahi
+### C6.3 Arah yang dipilih
 
-Saat M4, impeccable membuat beberapa kandidat arah visual, lalu Matthew memilih satu, sama seperti pemilihan "Papan Nama" di proyek CST. Kandidat di bawah berasal dari empat gambar pertama dan bisa berubah setelah Matthew menambah gambar:
+Matthew memilih arah ini pada 7 Desember 2026: **cara kerja seperti GoPay dan Spotify, dengan tampilan kertas dan makanan yang hangat dari TERRA.** Tampilannya kertas krem, terracotta seperti cabai dan bata, dan hijau sage seperti daun bawang. Cara kerjanya mengikuti tabel kedua di C6.1.
 
-1. **Kertas dapur:** dipimpin TERRA. Kertas krem, terracotta seperti cabai dan bata, sage seperti daun bawang.
-2. **Hitam putih editorial:** dipimpin GAZU. Monokrom dengan satu aksen warna, nama Racikos raksasa.
-3. **Ilustrasi senja:** dipimpin NOTOSAN. Ilustrasi bergaya lukisan untuk landing, dengan bidang warna datar tanpa gradasi.
+Saat M4, impeccable membuat tiga kandidat di dalam arah ini. Ketiganya harus berbeda di font, susunan, dan ciri khasnya (C6.2), bukan hanya di warna. Matthew memilih satu.
 
 ### C6.4 Aturan wajib
 
-- **Dilarang:** gradasi warna dan efek glow, termasuk langit bergradasi seperti di NOTOSAN; pakai bidang warna datar.
-- **Dilarang:** tombol berbentuk pil. Tombol bersudut kecil.
+- **Gradasi dan bentuk pil boleh kalau dipakai dengan tepat** seperti di tangkapan layar C6.1, tetapi tidak dengan gaya AI yang biasa (Matthew, 7 Desember 2026; menggantikan larangan penuh 3 Desember). Batas di bawah adalah tafsiran PRD:
+  - Gradasi: bawaannya warna datar. Paling banyak satu bidang per layar, halus, dalam satu keluarga warna, misalnya latar bagian atas.
+  - Pil: hanya untuk label status atau pilihan kecil. Tombol utama bersudut kecil. Tombol kamera di navigasi boleh bulat.
+  - **Tetap dilarang:** glow, gradasi ungu ke biru, teks bergradasi, bercak warna kabur, kartu atau tombol bergradasi, dan teks berwarna neon.
+- **Navigasi bawah:** Riwayat, Racik, Profil. Racik adalah tombol kamera besar di tengah dan tetap punya label.
 - **Boleh:** emoji dan gambar buatan AI, misalnya ilustrasi landing. Gambar AI tidak boleh dipakai sebagai foto hasil masakan sebuah resep.
 - Satu tema terang untuk prototype.
 - Teks isi minimal 16 px (1rem); area sentuh minimal 48 × 48 px; ukuran huruf memakai `rem` supaya ikut pengaturan browser. Zoom browser tidak boleh dimatikan (`user-scalable=no` dan `maximum-scale=1` dilarang), dan tampilan dicek dengan ukuran huruf browser besar.
@@ -951,7 +962,7 @@ Saat M4, impeccable membuat beberapa kandidat arah visual, lalu Matthew memilih 
 
 - **Token desain** (warna, ukuran huruf, jarak, sudut) sebagai variabel CSS di `app/globals.css`, diambil dari `DESIGN.md`. Komponen memakai CSS Modules dan tidak menulis warna atau ukuran langsung.
 - **Font** dipasang lewat `next/font/google` di layout utama, jadi file font ikut di-hosting bersama situs.
-- **Tekstur kertas dan tepi sobek** dibuat sebagai gambar yang dioptimalkan (`next/image`) atau SVG. Tidak ada gradasi dan bayangan tebal.
+- **Tekstur kertas dan tepi sobek** dibuat sebagai gambar yang dioptimalkan (`next/image`) atau SVG. Tidak ada bayangan tebal; gradasi mengikuti C6.4.
 - **Tombol** memakai elemen `<button>` dengan keadaan tekan (`:active`) dan fokus (`:focus-visible`) yang terlihat.
 - **Tata letak** dirancang mulai dari layar 360 px. Di layar laptop (proyektor), isi tetap satu kolom yang mudah dibaca, tidak direntangkan selebar layar.
 - **Tinggi layar** memakai `dvh`, dan navigasi bawah memberi jarak `env(safe-area-inset-bottom)` untuk iPhone.
@@ -996,7 +1007,7 @@ Impeccable terpasang di Claude Code milik Matthew. Kalau bagian aplikasi dikerja
 
 ## D1. Urutan dan pembagian
 
-Bagian server mulai lebih dulu, karena kerangka Next.js dan proyek Supabase dari M0 dipakai kedua bagian. Bagian aplikasi mulai setelah kerangka itu ada (biasanya hari yang sama), memakai data contoh. M0 sampai M3 bisa dimulai sekarang; M4 (desain) menunggu Matthew menambah gambar taste. Siapa mengerjakan bagian mana tidak ditulis di PRD; agen AI menanyakannya di awal sesi (aturan di bawah tabel).
+Bagian server mulai lebih dulu, karena kerangka Next.js dan proyek Supabase dari M0 dipakai kedua bagian. Bagian aplikasi mulai setelah kerangka itu ada (biasanya hari yang sama), memakai data contoh. Semua tahap bisa dimulai; gambar taste untuk M4 (desain) sudah masuk. Siapa mengerjakan bagian mana tidak ditulis di PRD; agen AI menanyakannya di awal sesi (aturan di bawah tabel).
 
 | Tahap | Siapa | Pekerjaan | Selesai kalau | Perkiraan |
 |---|---|---|---|---|
@@ -1006,7 +1017,7 @@ Bagian server mulai lebih dulu, karena kerangka Next.js dan proyek Supabase dari
 | M1 Data | Bagian server dan kelompok | `aturan-bahan.json`, kamus dicek kelompok | Kamus dicek dengan komposisi produk | 1 hari |
 | M2 Pengenalan bahan | Bagian server | Gerbang AI, `/api/kenali-bahan`, skrip uji 20 foto, pilih model | Angka uji 20 foto tercatat | 1 sampai 2 hari |
 | M3 Resep dan pemeriksa | Bagian server | `/api/racik-resep` yang membaca profil dan riwayat dari Supabase, pemeriksa, pengurut, preferensi, filter teks, tes | B11 terpenuhi | 2 sampai 3 hari |
-| M4 Desain dan layar | Bagian aplikasi (arah visual dipilih Matthew) | Setelah gambar taste baru masuk: impeccable new-work, pilih arah, `DESIGN.md`, semua layar termasuk landing dengan data contoh, lalu sambung ke API dan Supabase | C7 terpenuhi | 4 sampai 5 hari, paralel dengan M1 sampai M3 |
+| M4 Desain dan layar | Bagian aplikasi (arah visual dipilih Matthew) | Gambar taste baru sudah masuk: impeccable new-work, pilih arah, `DESIGN.md`, semua layar termasuk landing dengan data contoh, lalu sambung ke API dan Supabase | C7 terpenuhi | 4 sampai 5 hari, paralel dengan M1 sampai M3 |
 | M5 Uji coba | Semua | 3 sampai 5 penguji membuka link, membuat akun, dan memakai Racikos selama seminggu. Setelah semua terdaftar, pendaftaran baru ditutup (D4). Cek RLS dijalankan sebelum mulai. Kelompok mengekspor `sesi_racik` dan `riwayat` | Data keempat ukuran A3 terkumpul | 3 sampai 7 hari |
 | M6 Laporan dan demo | Semua | Hasil uji ke laporan akhir dan presentasi (D7); `polish`; persiapan demo (D5) | Demo lancar di HP; ada video cadangan | 1 sampai 2 hari |
 
@@ -1115,7 +1126,7 @@ Tanggal sesi 12 belum diketahui (D6). Kalau waktunya pendek, catatan seminggu di
 
 | Lakukan | Jangan |
 |---|---|
-| Ikuti referensi taste dan `DESIGN.md` | Memakai gradasi, glow, atau tombol pil |
+| Ikuti referensi taste dan `DESIGN.md` | Memakai glow, atau gradasi dan bentuk pil di luar batas C6.4 |
 | Tulis teks pendek dalam bahasa Indonesia yang santai tapi sopan | Memakai em dash atau bahasa Inggris di tampilan |
 | Beri kata pada setiap status | Membedakan status hanya dengan warna |
 | Pakai angka riset yang ada sumbernya | Mengarang testimoni, jumlah pengguna, atau rating |
@@ -1157,7 +1168,7 @@ Jangan diputuskan sendiri saat membangun. Tanyakan ke Matthew atau kelompok.
 3. Isi akhir kamus alergen, setelah dicek dengan komposisi produk dan teks Perbadan Nomor 1 Tahun 2023.
 4. Model Gemini: `gemini-3.5-flash-lite` utama dan `gemini-3.8-flash` cadangan (Matthew, 7 Desember 2026). Urutannya ditukar setelah `gemini-3.8-flash` gagal di semua 6 panggilan uji. Ditinjau lagi setelah uji 20 foto.
 5. Target angka untuk keempat ukuran di A3, sebelum M5.
-6. Arah visual, dipilih Matthew dari kandidat impeccable di M4, setelah gambar taste baru masuk.
+6. Arah visual sudah dipilih (C6.3). Yang terbuka: kandidat impeccable mana yang dipakai.
 7. Akun penguji: daftar sendiri lewat halaman Daftar (bawaan PRD ini), atau dibuatkan kelompok lalu email dan kata sandinya diberikan ke penguji.
 8. Kapan data uji di Supabase dihapus. Tanggal ini ditulis di pemberitahuan privasi (C3.2). Belum ada penguji yang boleh mendaftar sebelum tanggalnya ditetapkan (Matthew).
 

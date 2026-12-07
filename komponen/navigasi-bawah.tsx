@@ -1,14 +1,14 @@
 "use client";
 
-// Navigasi utama di bagian bawah layar: Racik, Riwayat, Profil (PRD A6, C6.5).
+// Navigasi utama di bagian bawah layar: Riwayat, Racik, Profil (PRD A6, C6.4).
 // Disembunyikan di /profil-awal karena profil belum selesai dibuat.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import gaya from "./layar-polos.module.css";
 
 const ITEM_NAV = [
-  { href: "/racik", label: "Racik", cekAktif: (p: string) => p.startsWith("/racik") },
   { href: "/riwayat", label: "Riwayat", cekAktif: (p: string) => p.startsWith("/riwayat") },
+  { href: "/racik", label: "Racik", cekAktif: (p: string) => p.startsWith("/racik") },
   { href: "/profil", label: "Profil", cekAktif: (p: string) => p === "/profil" },
 ] as const;
 

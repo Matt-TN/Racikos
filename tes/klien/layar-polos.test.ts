@@ -50,9 +50,7 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
     const htmlRacik = renderToStaticMarkup(
       createElement(NavigasiBawah, { pathnameKhusus: "/racik/cek" }),
     );
-    expect(htmlRacik).toContain("Racik");
-    expect(htmlRacik).toContain("Riwayat");
-    expect(htmlRacik).toContain("Profil");
+    expect(htmlRacik).toMatch(/Riwayat.*Racik.*Profil/); // urutan C6.4
     expect(htmlRacik).toContain('aria-current="page"');
 
     const htmlProfilAwal = renderToStaticMarkup(

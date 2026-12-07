@@ -311,5 +311,6 @@ GEMINI_MODEL_CADANGAN=gemini-3.5-flash-lite
 9. [ ] Keluar, lalu masuk dengan akun A di tab yang sama: bahan dan resep B tidak terlihat.
 10. [ ] Di Supabase, baris terbaru `sesi_racik` terisi dan tidak memuat nama bahan. Terakhir, coba "Hapus data saya" dengan akun B saja.
 
-- Saat review ini berjalan, arah desain baru ditulis di `PRD.md` (A6, A7, C6, D1, D3, D6), `AGENTS.md`, dan `PRODUCT.md` oleh sesi lain. Bagian itu tidak saya ubah dan tidak saya commit.
+- Saat review ini berjalan, arah desain baru ditulis di `PRD.md` (A6, A7, C6, D1, D3, D6), `AGENTS.md`, dan `PRODUCT.md` oleh sesi perencanaan. Isinya tidak saya ubah, dan ikut di-commit atas permintaan Matthew.
+- Navigasi bawah sekarang berurutan Riwayat, Racik, Profil (C6.4). Tombol kamera besar untuk Racik dibuat saat desain.
 - Untuk agen berikutnya: saat desain (M4), ikuti arah itu. Ganti markup di `komponen/` dan CSS-nya; logikanya di `lib/klien/use-*.ts`.

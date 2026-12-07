@@ -26,7 +26,7 @@ Matthew alternates Gemini in Antigravity and Claude Code in this same folder. Ge
 - **Contract between pages and API:** `PRD.md` A8, implemented in `lib/kontrak.ts`.
 - **Database tables and Row Level Security:** `PRD.md` A10, implemented in `supabase/0001_awal.sql`.
 - **Product record for the Impeccable design skill:** `PRODUCT.md`.
-- **Visual references chosen by Matthew:** `referensi/taste/`. They are screenshots of other people's designs, so they stay on Matthew's laptop and are never committed. PRD C6.1 describes them in words. Matthew is adding more before the design phase (M4).
+- **Visual references chosen by Matthew:** `referensi/taste/`. They are screenshots of other people's designs, so they stay on Matthew's laptop and are never committed. PRD C6.1 describes them in words. Matthew added five phone app screenshots on 7 Dec 2026; never copy the private content in them (balances, account names) anywhere.
 - **The report's figures:** `referensi/laporan/`. `gambar3_arsitektur.png` still shows version 2; use the diagram in PRD A7.
 - **`arsip/`:** the old PRD version 2, kept on Matthew's laptop only. Never build from it.
 
@@ -60,8 +60,8 @@ One public GitHub repo holding one Next.js project (App Router, TypeScript) at t
 
 ## Design rules
 
-- Follow PRD section C6 and, once it exists, `DESIGN.md`. The design phase (M4) starts after Matthew adds more taste images.
-- Banned by Matthew: gradients and glow effects; pill-shaped buttons. Emoji and AI-generated images are allowed, but never an AI image presented as the photo of a recipe's result.
+- Follow PRD section C6 and, once it exists, `DESIGN.md`. The taste images for the design phase (M4) are in, and Matthew chose the direction in C6.3.
+- Gradients and pill shapes are allowed only when used well, within the limits in PRD C6.4 (Matthew, 7 Dec 2026; this replaces the earlier full ban). Glow effects and the usual AI look stay banned. Emoji and AI-generated images are allowed, but never an AI image presented as the photo of a recipe's result.
 - The landing page (`/`) is a Persuade surface (full expression of the references) and doubles as the welcome screen. Work screens are Operate surfaces (the references lend type, palette, density and one signature move; controls stay standard web controls).
 - Body text at least 16 px in `rem`, touch targets at least 48 × 48 px, browser zoom never disabled, status never by colour alone, one light theme. Check every screen in Chrome on Android and Safari on iPhone at 360 px wide.
 - Impeccable is installed only in Matthew's Claude Code. Without it, build screens from `DESIGN.md` and PRD C6.4, and leave the choice of visual direction to Matthew (PRD C6.7).
