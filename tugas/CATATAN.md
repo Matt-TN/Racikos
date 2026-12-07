@@ -164,3 +164,47 @@ Nama menu dicek di dokumentasi Vercel, bukan di dashboard. Yang bertanda (*) tid
 - **Masih wajib sebelum penguji bergabung:** ganti kedua akun uji (kata sandinya lemah) dan tetapkan tanggal hapus data (D6 nomor 8).
 - File yang diubah: `tugas/CATATAN.md`.
 - Untuk agen berikutnya: jalankan `cek-rls` lagi setiap kali skema berubah.
+
+## 2026-12-07, Claude Code, review M2 bagian 2, M3, dan pilihan model Gemini
+
+- Review M2 bagian 2 (Gemini): adapter, route, dan skrip sesuai B3.2, B3.3, B8, dan B10.1. Dua masalah di `skrip/uji-foto.ts` diperbaiki dan dites:
+  - CSV baru ditulis setelah foto terakhir, jadi kuota habis di tengah jalan menghilangkan semua hasil, dan menjalankan ulang menimpa jawaban kelompok. Sekarang CSV ditulis setiap foto dan dilanjutkan kalau sudah ada. Untuk mengulang dari awal atau mencoba model lain, pakai nama CSV baru.
+  - CSV dengan titik koma (bawaan Excel berbahasa Indonesia) terbaca sebagai "belum diisi". Sekarang ditolak dengan pesan jelas. Isi jawabannya di Google Sheets.
+- Dibuat untuk M3:
+  - `app/api/racik-resep/route.ts` dan `lib/inti/racik-resep.ts` (B3.4), dengan batas 80 detik untuk seluruh permintaan, dan instruksi resep (B7) di `lib/inti/instruksi.ts`.
+  - Alat dan pantangan selalu dari profil di database, tidak pernah dari permintaan.
+  - `lib/balasan-api.ts`: jawaban galat dan log aman untuk kedua route.
+- Hasil: 153 tes, build, dan lint lolos. Di build sungguhan, kedua endpoint menjawab `BELUM_MASUK` (401) tanpa sesi.
+- Belum dicoba: Gemini sungguhan, `/api/racik-resep` membaca profil dan riwayat dengan akun sungguhan (di tes Supabase-nya palsu), dan Vercel termasuk `maxDuration`.
+- Gagal atau diblokir: tidak ada.
+
+**Model Gemini yang disarankan** (keputusan Matthew, D6 nomor 4)
+
+```
+GEMINI_MODEL_UTAMA=gemini-3.8-flash
+GEMINI_MODEL_CADANGAN=gemini-3.5-flash-lite
+```
+
+- Menurut dokumentasi Google (7 Desember 2026), keduanya stabil, gratis untuk masukan dan keluaran, membaca gambar, mendukung JSON terstruktur, dan belum punya tanggal penutupan.
+- Alasan: 3.8 Flash adalah Flash yang paling pintar menurut Google, dengan thinking bawaan "medium". 3.5 Flash-Lite dibuat untuk jawaban cepat, dengan thinking bawaan "minimal", jadi cocok saat model utama lambat atau kuotanya habis. `gemini-4-hydrogen` juga gratis, tetapi thinking bawaannya "high", jadi lebih berisiko melewati 45 detik.
+- Belum pasti: batas kuota gratis tidak ditulis di dokumentasi (lihat https://aistudio.google.com/rate-limit setelah masuk), dan `responseJsonSchema` dengan `$schema` belum dicoba di kedua model ini. Uji 20 foto yang menentukan apakah pilihannya tetap.
+
+**Pertanyaan untuk Matthew**
+
+1. **Syarat kuota gratis Gemini.** Pemilik kunci harus berumur 18 tahun ke atas, dan aplikasinya tidak boleh ditujukan untuk, atau kemungkinan besar dipakai, orang di bawah 18 tahun. Syaratnya juga menyebut layanan ini untuk pengembang, bukan pemakaian konsumen. Sebagian mahasiswa baru bisa masih 17 tahun. Saran saya: pemilik kunci, penguji, dan pencoba saat demo semuanya 18 tahun ke atas, dan halaman Daftar meminta konfirmasi umur. Setuju? Kalau ragu, tanyakan ke dosen.
+2. Kalau AI gagal atau kuota habis saat permintaan ulang (percobaan 2 atau 3), resep yang sudah lolos tetap dikirim. Kalau belum ada yang lolos, pengguna melihat daftar kosong beserta alasan penolakan, bukan pesan kuota. PRD baru mengatur ini untuk batas 80 detik. Setuju? Kalau ya, saya tulis di B3.4.
+3. Setuju dengan kedua nama model di atas?
+
+**Langkah Matthew sebelum uji Gemini pertama**
+
+1. Buat kunci di https://aistudio.google.com/api-keys dengan akun sendiri. Jangan mengaktifkan billing.
+2. Ketik sendiri `GEMINI_API_KEY` dan kedua baris model di atas di `.env.local`.
+3. Nanti di Vercel: tambahkan ketiga variabel yang sama di Settings, Environment Variables, lalu Redeploy. Jangan diawali `NEXT_PUBLIC_`.
+
+- Belum yakin:
+  - Resep dengan dua pelanggaran dihitung di dua alasan, jadi jumlah di `ditolak` bisa lebih besar dari jumlah resep yang ditolak. Perhatikan saat menulis laporan.
+  - Kalau dua model menjawab dalam satu permintaan, `model_dipakai` berisi keduanya, dipisah koma.
+  - Nama model yang salah atau sudah ditutup (404) tidak memicu model cadangan, sesuai B3.2.
+  - Uji foto memakai foto asli, sedangkan aplikasi mengecilkannya dulu, jadi hasilnya bisa sedikit berbeda. Foto HEIC dari iPhone dilewati; ubah ke JPEG dulu.
+- File yang diubah: lihat commit `38f0ba2` (M2 bagian 2) dan `e664cbd` (M3), lalu `tugas/CATATAN.md`. Daftar file di PRD B2 belum memuat `lib/gemini.ts`, `lib/balasan-api.ts`, `lib/inti/kenali-bahan.ts`, dan `lib/inti/racik-resep.ts`.
+- Untuk agen berikutnya: jangan memanggil Gemini sungguhan sebelum Matthew mengizinkan. Kalau panggilan pertama terlalu lambat, turunkan `thinkingConfig.thinkingLevel` ke "low" di `lib/gemini.ts`; "minimal" ditolak oleh 3.8 Flash.
