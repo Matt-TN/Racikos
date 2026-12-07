@@ -44,7 +44,7 @@ export function useLayarCekBahan(bahanDasarProfil: readonly string[]) {
 
   function kirimTambahBahan(acara: FormEvent<HTMLFormElement>) {
     acara.preventDefault();
-    const cek = validasiTambahBahan(inputNama, sesi.bahanCek.length);
+    const cek = validasiTambahBahan(inputNama, sesi.bahanCek.length, sesi.bahanCek);
     if (!cek.sah) {
       setGalatInput(cek.pesan);
       return;

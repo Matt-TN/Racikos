@@ -939,7 +939,9 @@ Lima tangkapan layar aplikasi HP (file `WhatsApp Image ...`, 7 Desember 2026) ad
 
 Matthew memilih arah ini pada 7 Desember 2026: **cara kerja seperti GoPay dan Spotify, dengan tampilan kertas dan makanan yang hangat dari TERRA.** Tampilannya kertas krem, terracotta seperti cabai dan bata, dan hijau sage seperti daun bawang. Cara kerjanya mengikuti tabel kedua di C6.1.
 
-Saat M4, impeccable membuat tiga kandidat di dalam arah ini. Ketiganya harus berbeda di font, susunan, dan ciri khasnya (C6.2), bukan hanya di warna. Matthew memilih satu.
+Tiga kandidat pertama (Gemini, 7 Desember 2026) belum dipakai. Tanggapan Matthew: susunan kandidat 2 paling baik, oranye menjadi warna utama, tetapi semuanya masih terasa AI slop. Versi berikutnya berangkat dari cara aplikasi di C6.1 membuat layarnya langsung dimengerti. Matthew memilih hasil akhirnya.
+
+**Gaya yang dipakai: kandidat 4** (Gemini, `arsip/desain-kandidat/kandidat-4.html`, hanya di laptop Matthew), dengan oranye `#D64800`. Di Layar 2, bahan yang belum dijawab bertanda silang; ketuk silang itu untuk memilih "Ya, benar" atau "Hapus". Tekan lama atau ketuk baris bahan untuk menandai hampir busuk atau menghapus.
 
 ### C6.4 Aturan wajib
 
@@ -947,13 +949,15 @@ Saat M4, impeccable membuat tiga kandidat di dalam arah ini. Ketiganya harus ber
   - Gradasi: bawaannya warna datar. Paling banyak satu bidang per layar, halus, dalam satu keluarga warna, misalnya latar bagian atas.
   - Pil: hanya untuk label status atau pilihan kecil. Tombol utama bersudut kecil. Tombol kamera di navigasi boleh bulat.
   - **Tetap dilarang:** glow, gradasi ungu ke biru, teks bergradasi, bercak warna kabur, kartu atau tombol bergradasi, dan teks berwarna neon.
-- **Navigasi bawah:** Riwayat, Racik, Profil. Racik adalah tombol kamera besar di tengah dan tetap punya label.
+- **Terasa AI menurut Matthew (7 Desember 2026), jangan dipakai:** kotak atau latar berwarna pucat tembus pandang, seperti ubin "Ambil foto" dan "Pilih galeri" di kandidat 2; dan deretan tombol kecil membulat di setiap baris, seperti "Ya", "Busuk?", dan "×".
+- **Navigasi bawah:** Riwayat, Racik, Profil. Racik adalah tombol kamera besar di tengah dan tetap punya label. Di Layar 1 tombol tengah ini disembunyikan, karena "Ambil foto" sudah ada di layar (Matthew, 7 Desember 2026).
 - **Boleh:** emoji dan gambar buatan AI, misalnya ilustrasi landing. Gambar AI tidak boleh dipakai sebagai foto hasil masakan sebuah resep.
 - Satu tema terang untuk prototype.
 - Teks isi minimal 16 px (1rem); area sentuh minimal 48 × 48 px; ukuran huruf memakai `rem` supaya ikut pengaturan browser. Zoom browser tidak boleh dimatikan (`user-scalable=no` dan `maximum-scale=1` dilarang), dan tampilan dicek dengan ukuran huruf browser besar.
 - Status selalu punya kata, bukan hanya warna: "Benar?", "hampir busuk?", "dibuat AI", "Lolos cek".
 - Label "dibuat AI" wajib di setiap kartu resep.
 - Semua teks dalam bahasa Indonesia, tanpa em dash.
+- Teks di aplikasi tidak menyebut "kos" atau "anak kos", karena Racikos bisa dipakai di mana saja (Matthew, 7 Desember 2026). Nama Racikos tetap. Angka wawancara "11 dari 11 anak kos" tidak dipasang di landing.
 - Hanya hal yang benar: tidak ada testimoni, angka, atau rating palsu.
 - Font berlisensi bebas (OFL) lewat `next/font/google`.
 - Ikon garis dari `lucide-react` untuk kontrol; emoji boleh untuk aksen.

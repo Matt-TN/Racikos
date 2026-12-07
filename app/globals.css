@@ -1,33 +1,129 @@
+/* Token desain Racikos dari DESIGN.md (kandidat-4, satu tema terang). */
 :root {
-  color-scheme: light;
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Warna permukaan */
+  --paper: #fffdf9;
+  --white: #ffffff;
+  --well: #f3efe8;
+  --well-press: #e8e1d5;
+  --disabled-bg: #eceae5;
+  --disabled-ink: #625c55;
+  --camera-stage: #1c1916;
+  --scrim: rgba(22, 20, 18, 0.44);
+
+  /* Teks dan garis */
+  --ink: #161412;
+  --ink-muted: #5b554e;
+  --placeholder: #6b655d;
+  --line: #e6e0d6;
+  --line-strong: #d6cfc3;
+  --line-hover: #bdb5a8;
+  --checkbox-border: #a69e92;
+  --star-empty: #cfc8bc;
+
+  /* Aksen dan status */
+  --orange: #d64800;
+  --orange-press: #b83d00;
+  --orange-text: #bc3c00;
+  --danger: #b91c1c;
+
+  /* Tipografi */
+  --font-sans: "Figtree", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Jarak dan kolom */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --col-app: 30rem;
+  --col-landing: 75rem;
+
+  /* Sudut dan gerak */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-sheet: 20px;
+  --r-full: 999px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
 html {
-  height: 100%;
-}
-
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
+  font-size: 100%;
+  color-scheme: light;
 }
 
 body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-figtree), var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--paper);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  caret-color: var(--orange);
+  min-height: 100dvh;
 }
 
-* {
-  box-sizing: border-box;
+::selection {
+  background: var(--orange);
+  color: var(--white);
+}
+
+button,
+input,
+textarea,
+select,
+a {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button,
+a[href],
+label[for] {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--orange);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   padding: 0;
-  margin: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

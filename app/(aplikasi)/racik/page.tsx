@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import gaya from "@/komponen/layar-polos.module.css";
+import gaya from "@/komponen/tampilan.module.css";
 import { LayarFoto } from "@/komponen/layar-foto";
 import { Profil } from "@/lib/kontrak";
 import { buatKlienServer } from "@/lib/supabase/server";

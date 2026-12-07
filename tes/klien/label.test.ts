@@ -7,6 +7,7 @@ import {
   formatTanggalRiwayat,
   ringkasanAlatResep,
   ringkasanStatusBahan,
+  saringBahanDasarTampil,
   teksDitolak,
   teksHampirBusuk,
   teksHasilCekPantangan,
@@ -66,6 +67,33 @@ describe("lib/klien/label", () => {
 
     const penuh = validasiTambahBahan("telur", 40);
     expect(penuh.sah).toBe(false);
+  });
+
+  it("menolak bahan duplikat tanpa membedakan huruf besar dan spasi berlebih", () => {
+    const daftar = [bahan("telur"), bahan("bawang putih")];
+
+    expect(validasiTambahBahan("Telur", daftar.length, daftar)).toEqual({
+      sah: false,
+      pesan: "Telur sudah ada di daftar.",
+    });
+    expect(validasiTambahBahan("  TELUR  ", daftar.length, daftar)).toEqual({
+      sah: false,
+      pesan: "Telur sudah ada di daftar.",
+    });
+    expect(validasiTambahBahan("  BAWANG   putih ", daftar.length, daftar)).toEqual({
+      sah: false,
+      pesan: "Bawang putih sudah ada di daftar.",
+    });
+    expect(validasiTambahBahan("  tahu   putih ", daftar.length, daftar)).toEqual({
+      sah: true,
+      nama: "tahu putih",
+    });
+  });
+
+  it("menyembunyikan bahan dasar yang sudah ada di daftar utama", () => {
+    const dasar = ["garam", "gula", "bawang putih", "kecap manis"];
+    const tampil = saringBahanDasarTampil(dasar, [bahan("Bawang   Putih"), bahan("telur")]);
+    expect(tampil).toEqual(["garam", "gula", "kecap manis"]);
   });
 
   it("memformat status bahan, hampir busuk, pantangan, penolakan, dan tanggal dengan jelas", () => {

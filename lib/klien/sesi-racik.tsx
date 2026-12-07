@@ -20,9 +20,21 @@ export const SkemaItemBahanCek = z.object({
   yakin: z.boolean(),
   hampir_busuk: z.boolean(),
   asal: z.enum(["ai", "manual"]),
+  // Menandai saran "Hampir busuk?" dari AI yang belum dikonfirmasi pengguna.
+  busuk_butuh_cek: z.boolean().optional(),
 });
 
 export type ItemBahanCek = z.infer<typeof SkemaItemBahanCek>;
+
+function rapikanNama(teks: string): string {
+  return teks.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export function butuhCekHampirBusuk(
+  item: Pick<ItemBahanCek, "hampir_busuk" | "asal" | "busuk_butuh_cek">,
+): boolean {
+  return item.hampir_busuk && (item.busuk_butuh_cek ?? item.asal === "ai");
+}
 
 export const SkemaStatusSesiRacik = z.object({
   sesiId: z.string().min(1),
@@ -83,6 +95,7 @@ function salinTanpaFoto(sesi: StatusSesiRacik): StatusSesiRacik {
       yakin: item.yakin,
       hampir_busuk: item.hampir_busuk,
       asal: item.asal,
+      ...(item.busuk_butuh_cek !== undefined ? { busuk_butuh_cek: item.busuk_butuh_cek } : {}),
     })),
     bahanDikenaliAwal: sesi.bahanDikenaliAwal,
     bahanDihapus: sesi.bahanDihapus,
@@ -181,6 +194,7 @@ export function reducerSesiRacik(state: StatusSesiRacik, aksi: AksiSesiRacik): S
           yakin: b.yakin,
           hampir_busuk: b.tampak_hampir_busuk,
           asal: "ai",
+          busuk_butuh_cek: b.tampak_hampir_busuk,
         })),
         bahanDikenaliAwal: aksi.bahan.length,
         bahanDihapus: 0,
@@ -199,31 +213,41 @@ export function reducerSesiRacik(state: StatusSesiRacik, aksi: AksiSesiRacik): S
       };
 
     case "UBAH_HAMPIR_BUSUK": {
-      let berubah = false;
+      let berubahNilai = false;
+      let berubahStatus = false;
       const bahanCek = state.bahanCek.map((item) => {
         if (item.id !== aksi.id) return item;
         const nilaiBaru = aksi.hampirBusuk ?? !item.hampir_busuk;
-        if (nilaiBaru === item.hampir_busuk) return item;
-        berubah = true;
-        return { ...item, hampir_busuk: nilaiBaru };
+        const butuhCekLama = butuhCekHampirBusuk(item);
+        const nilaiBerubah = nilaiBaru !== item.hampir_busuk;
+        if (!nilaiBerubah && !butuhCekLama) return item;
+        if (nilaiBerubah) berubahNilai = true;
+        berubahStatus = true;
+        return { ...item, hampir_busuk: nilaiBaru, busuk_butuh_cek: false };
       });
-      if (!berubah) return state;
+      if (!berubahStatus) return state;
       return {
         ...state,
         bahanCek,
-        tandaBusukDiubah: state.tandaBusukDiubah + 1,
+        tandaBusukDiubah: berubahNilai ? state.tandaBusukDiubah + 1 : state.tandaBusukDiubah,
       };
     }
 
     case "TAMBAH_BAHAN": {
       const valid = NamaBahan.safeParse(aksi.nama);
       if (!valid.success) return state;
+      const namaRapih = valid.data.replace(/\s+/g, " ");
+      const kunciBaru = rapikanNama(namaRapih);
+      if (state.bahanCek.some((item) => rapikanNama(item.nama) === kunciBaru)) {
+        return state;
+      }
       const baru: ItemBahanCek = {
         id: aksi.id ?? buatId(),
-        nama: valid.data,
+        nama: namaRapih,
         yakin: true,
         hampir_busuk: Boolean(aksi.hampirBusuk),
         asal: "manual",
+        busuk_butuh_cek: false,
       };
       return {
         ...state,

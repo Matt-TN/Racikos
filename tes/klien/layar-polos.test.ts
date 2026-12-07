@@ -46,12 +46,19 @@ function buatStoragePalsu(): StorageMinimal & { isi: Map<string, string> } {
 }
 
 describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
-  it("merender navigasi bawah di layar kerja dan menyembunyikannya di /profil-awal", () => {
+  it("merender navigasi bawah di layar kerja, menyembunyikan tombol tengah di Layar 1, dan menyembunyikan bar di /profil-awal", () => {
     const htmlRacik = renderToStaticMarkup(
       createElement(NavigasiBawah, { pathnameKhusus: "/racik/cek" }),
     );
     expect(htmlRacik).toMatch(/Riwayat.*Racik.*Profil/); // urutan C6.4
     expect(htmlRacik).toContain('aria-current="page"');
+
+    const htmlLayarSatu = renderToStaticMarkup(
+      createElement(NavigasiBawah, { pathnameKhusus: "/racik" }),
+    );
+    expect(htmlLayarSatu).toContain("Riwayat");
+    expect(htmlLayarSatu).toContain("Profil");
+    expect(htmlLayarSatu).not.toContain(">Racik<");
 
     const htmlProfilAwal = renderToStaticMarkup(
       createElement(NavigasiBawah, { pathnameKhusus: "/profil-awal" }),
@@ -177,10 +184,40 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
     );
 
     expect(html).toContain("Bahan kamu (18)");
+    expect(html).toContain("Ketuk atau tekan lama bahan untuk ubah.");
     expect(html).toContain("Benar?");
-    expect(html).toContain("hampir busuk?");
+    expect(html).toContain("Hampir busuk?");
     expect(html).toContain("Cek 1 bahan bertanda Benar? dulu.");
     expect(html).toContain("paling panjang 40 huruf");
+
+    // Bahan yang sudah ada di daftar utama tidak ikut tampil di Bahan dasar.
+    const htmlTanpaGanda = renderToStaticMarkup(
+      createElement(TampilanLayarCekBahan, {
+        bahanCek: [
+          { id: "b-bw", nama: "bawang putih", yakin: true, hampir_busuk: false, asal: "ai" },
+        ],
+        daftarBahanDasar: ["garam", "bawang putih"],
+        bahanDasarDipakai: ["garam", "bawang putih"],
+        inputNama: "",
+        tandaBusukBaru: false,
+        galatInput: null,
+        statusCari: cekBolehCariMenu(
+          [{ id: "b-bw", nama: "bawang putih", yakin: true, hampir_busuk: false, asal: "ai" }],
+          ["garam"],
+        ),
+        onUbahInputNama: noop,
+        onUbahTandaBusukBaru: noop,
+        onKirimTambahBahan: noop,
+        onKonfirmasiBahan: noop,
+        onUbahHampirBusuk: noop,
+        onHapusBahan: noop,
+        onUbahCentangBahanDasar: noop,
+        onMulaiCariMenu: noop,
+      }),
+    );
+    const bagianBahanDasar = htmlTanpaGanda.split('id="judul-bahan-dasar"')[1] ?? "";
+    expect(bagianBahanDasar).toContain("Garam");
+    expect(bagianBahanDasar).not.toContain("Bawang putih");
 
     const htmlKosong = renderToStaticMarkup(
       createElement(TampilanLayarCekBahan, {
@@ -241,6 +278,7 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
       }),
     );
     expect(htmlMenunggu).toContain("Mengecek alat dan pantangan");
+    expect(htmlMenunggu).not.toContain("Meracik resep");
 
     const htmlGalat = renderToStaticMarkup(
       createElement(TampilanLayarPilihan, {
@@ -348,7 +386,7 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
       }),
     );
     expect(htmlDetailMembaca).toContain("dibuat AI");
-    expect(htmlDetailMembaca).toContain("pengganti untuk kaldu bubuk");
+    expect(htmlDetailMembaca).toContain("Pengganti untuk kaldu bubuk");
     expect(htmlDetailMembaca).toContain("Lolos cek pantangan: Seafood");
     expect(htmlDetailMembaca).toContain("Selesai masak");
 
@@ -401,6 +439,7 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
       }),
     );
     expect(htmlRiwayatKosong).toContain("Belum ada riwayat masak");
+    expect(htmlRiwayatKosong).toContain("Masak menu pertamamu dari bahan yang kamu punya.");
     expect(htmlRiwayatKosong).toContain("Mulai racik");
 
     const contohBaris = {

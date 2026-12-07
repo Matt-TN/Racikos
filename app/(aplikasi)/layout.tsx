@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import gaya from "@/komponen/layar-polos.module.css";
+import gaya from "@/komponen/tampilan.module.css";
 import { NavigasiBawah } from "@/komponen/navigasi-bawah";
 import { ProviderSesiRacik } from "@/lib/klien/sesi-racik";
 import { ambilIdPengguna } from "@/lib/supabase/server";

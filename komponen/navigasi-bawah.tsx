@@ -1,43 +1,58 @@
 "use client";
 
-// Navigasi utama di bagian bawah layar: Riwayat, Racik, Profil (PRD A6, C6.4).
-// Disembunyikan di /profil-awal karena profil belum selesai dibuat.
+// Navigasi bawah untuk layar kerja (PRD C6.4, DESIGN.md).
+// Urutan: Riwayat | Racik (tengah) | Profil.
+// Di /profil-awal disembunyikan penuh; di Layar 1 (/racik) tombol kamera tengah disembunyikan.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import gaya from "./layar-polos.module.css";
-
-const ITEM_NAV = [
-  { href: "/riwayat", label: "Riwayat", cekAktif: (p: string) => p.startsWith("/riwayat") },
-  { href: "/racik", label: "Racik", cekAktif: (p: string) => p.startsWith("/racik") },
-  { href: "/profil", label: "Profil", cekAktif: (p: string) => p === "/profil" },
-] as const;
+import { IkonKamera, IkonProfil, IkonRiwayat } from "./ikon";
+import gaya from "./tampilan.module.css";
 
 export function NavigasiBawah({ pathnameKhusus }: { pathnameKhusus?: string }) {
   const pathnameHook = usePathname();
-  const pathname = pathnameKhusus ?? pathnameHook ?? "";
+  const jalur = pathnameKhusus ?? pathnameHook ?? "";
 
-  if (pathname === "/profil-awal") {
-    return null;
-  }
+  if (jalur.startsWith("/profil-awal")) return null;
+
+  const diLayarFoto = jalur === "/racik" || jalur === "/racik/";
+  const aktifRiwayat = jalur.startsWith("/riwayat");
+  const aktifRacik = jalur.startsWith("/racik");
+  const aktifProfil = jalur === "/profil" || jalur.startsWith("/profil/");
 
   return (
-    <nav aria-label="Navigasi utama" className={gaya.navBawah}>
-      <ul className={gaya.daftarNav}>
-        {ITEM_NAV.map((item) => {
-          const aktif = item.cekAktif(pathname);
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={aktif ? "page" : undefined}
-                className={aktif ? `${gaya.tautanNav} ${gaya.tautanNavAktif}` : gaya.tautanNav}
-              >
-                {item.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+    <nav className={gaya.navBawah} aria-label="Navigasi utama">
+      <div className={`${gaya.navIsi} ${diLayarFoto ? gaya.navTanpaTengah : ""}`}>
+        <Link
+          href="/riwayat"
+          className={gaya.navItem}
+          aria-current={aktifRiwayat ? "page" : undefined}
+        >
+          <IkonRiwayat className={gaya.ikonTombol} strokeWidth={aktifRiwayat ? 2.4 : 2} />
+          <span>Riwayat</span>
+        </Link>
+
+        {!diLayarFoto ? (
+          <Link
+            href="/racik"
+            className={gaya.navTengah}
+            aria-current={aktifRacik ? "page" : undefined}
+          >
+            <span className={gaya.navKameraBulat} aria-hidden="true">
+              <IkonKamera className={gaya.navIkonKamera} strokeWidth={2.1} />
+            </span>
+            <span>Racik</span>
+          </Link>
+        ) : null}
+
+        <Link
+          href="/profil"
+          className={gaya.navItem}
+          aria-current={aktifProfil ? "page" : undefined}
+        >
+          <IkonProfil className={gaya.ikonTombol} strokeWidth={aktifProfil ? 2.4 : 2} />
+          <span>Profil</span>
+        </Link>
+      </div>
     </nav>
   );
 }

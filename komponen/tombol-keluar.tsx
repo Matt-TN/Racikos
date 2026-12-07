@@ -1,28 +1,35 @@
 "use client";
 
 import { useState } from "react";
-import { hapusSesiDariStorage } from "@/lib/klien/sesi-racik";
-import { buatKlienBrowser } from "@/lib/supabase/browser";
+import { useSesiRacik } from "../lib/klien/sesi-racik";
+import { buatKlienBrowser } from "../lib/supabase/browser";
+import { IkonPanahKanan } from "./ikon";
+import gaya from "./tampilan.module.css";
 
 export function TombolKeluar() {
-  const [gagal, setGagal] = useState(false);
+  const { resetSesi } = useSesiRacik();
+  const [keluar, setKeluar] = useState(false);
 
-  async function keluar() {
-    // "local": hanya perangkat ini yang keluar, HP lain tetap masuk
-    const { error } = await buatKlienBrowser().auth.signOut({ scope: "local" });
-    if (error) return setGagal(true);
-    // Bahan dan resep pengguna ini tidak boleh terlihat pengguna berikutnya di tab yang sama
-    hapusSesiDariStorage(sessionStorage);
-    // Muat ulang penuh supaya data di memori hilang; proxy.ts lalu mengarahkan ke /masuk
-    location.reload();
+  async function klik() {
+    setKeluar(true);
+    const { auth } = buatKlienBrowser();
+    await auth.signOut();
+    // Hapus data sesi racik di tab ini supaya pengguna berikutnya tidak melihat sisa sesi.
+    resetSesi();
+    // Muat halaman penuh setelah keluar supaya cookie sesi dan cache server bersih.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    location.assign("/masuk");
   }
 
   return (
-    <>
-      <button type="button" onClick={keluar}>
-        Keluar
-      </button>
-      <span role="alert">{gagal && " Gagal keluar. Cek koneksimu, lalu coba lagi."}</span>
-    </>
+    <button
+      type="button"
+      className={gaya.barisAkun}
+      onClick={klik}
+      disabled={keluar}
+    >
+      <span>{keluar ? "Sedang keluar..." : "Keluar"}</span>
+      <IkonPanahKanan className={gaya.ikonTombol} />
+    </button>
   );
 }

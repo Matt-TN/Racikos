@@ -11,6 +11,7 @@ import {
   buatId,
   buatSesiKosong,
   buatTokoSesiRacik,
+  butuhCekHampirBusuk,
   jumlahBelumYakin,
   perluSesiBaru,
   reducerSesiRacik,
@@ -197,6 +198,39 @@ describe("lib/klien/sesi-racik", () => {
     const profilDisimpan = reducerSesiRacik(dibuka, { tipe: "SET_HASIL_RACIK", hasil: null });
 
     expect([sesi, tampil, dibuka, profilDisimpan].map(perluSesiBaru)).toEqual([false, true, true, true]);
+  });
+
+  it("mengabaikan tambah bahan duplikat dan membedakan konfirmasi Hampir busuk? dari perubahan tanda", () => {
+    let s = buatSesiKosong("sesi-dup");
+    s = reducerSesiRacik(s, {
+      tipe: "SET_HASIL_KENALI",
+      bahan: [
+        { nama: "telur", yakin: true, tampak_hampir_busuk: false },
+        { nama: "bayam", yakin: true, tampak_hampir_busuk: true },
+      ],
+    });
+
+    // Duplikat dengan huruf besar dan spasi berlebih tidak ditambahkan lagi.
+    const sebelumDup = s;
+    s = reducerSesiRacik(s, { tipe: "TAMBAH_BAHAN", nama: "  TELUR  " });
+    expect(s).toBe(sebelumDup);
+    expect(s.bahanCek).toHaveLength(2);
+    expect(s.bahanDitambah).toBe(0);
+
+    // Bayam dari AI dengan tampak_hampir_busuk=true butuh konfirmasi "Hampir busuk?".
+    const bayamAwal = s.bahanCek[1];
+    expect(butuhCekHampirBusuk(bayamAwal)).toBe(true);
+
+    // "Ya, hampir busuk" mengonfirmasi tanpa menambah tandaBusukDiubah.
+    s = reducerSesiRacik(s, { tipe: "UBAH_HAMPIR_BUSUK", id: bayamAwal.id, hampirBusuk: true });
+    expect(s.bahanCek[1].hampir_busuk).toBe(true);
+    expect(butuhCekHampirBusuk(s.bahanCek[1])).toBe(false);
+    expect(s.tandaBusukDiubah).toBe(0);
+
+    // "Hapus tanda" mengubah status hampir_busuk dan menambah tandaBusukDiubah.
+    s = reducerSesiRacik(s, { tipe: "UBAH_HAMPIR_BUSUK", id: bayamAwal.id, hampirBusuk: false });
+    expect(s.bahanCek[1].hampir_busuk).toBe(false);
+    expect(s.tandaBusukDiubah).toBe(1);
   });
 
   it("merender ProviderSesiRacik dan menyediakan context ke komponen anak", () => {

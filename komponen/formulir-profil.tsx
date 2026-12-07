@@ -1,15 +1,22 @@
 "use client";
 
-// Tampilan polos formulir profil untuk /profil-awal dan /profil (PRD C3.3, C6.6).
+// Formulir profil bersama untuk /profil-awal dan tab /profil (PRD C3.3, C3.10, C6.6, DESIGN.md).
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
-import type { Alat, Pantangan, Profil } from "../lib/kontrak";
 import { BAHAN_DASAR_BAWAAN } from "../lib/klien/data-akun";
-import { DAFTAR_ALAT, DAFTAR_PANTANGAN } from "../lib/klien/label";
+import {
+  DAFTAR_ALAT,
+  DAFTAR_PANTANGAN,
+  LABEL_ALAT_PENDEK,
+  kapitalAwal,
+} from "../lib/klien/label";
 import { useFormulirProfil } from "../lib/klien/use-formulir-profil";
-import gaya from "./layar-polos.module.css";
+import type { Alat, Pantangan, Profil } from "../lib/kontrak";
+import { IkonCentang } from "./ikon";
+import { IlustrasiAlat } from "./ilustrasi";
+import gaya from "./tampilan.module.css";
 
-export type PropsTampilanFormulirProfil = {
+export type PropertiTampilanFormulirProfil = {
   alat: readonly Alat[];
   pantangan: readonly Pantangan[];
   bahanDasar: readonly string[];
@@ -19,6 +26,7 @@ export type PropsTampilanFormulirProfil = {
   bolehSimpan: boolean;
   alasanBelumBoleh: string | null;
   teksTombol: string;
+  tanpaNav?: boolean;
   onUbahAlat: (kode: Alat) => void;
   onUbahPantangan: (kode: Pantangan) => void;
   onUbahBahanDasar: (nama: string) => void;
@@ -35,83 +43,131 @@ export function TampilanFormulirProfil({
   bolehSimpan,
   alasanBelumBoleh,
   teksTombol,
+  tanpaNav = false,
   onUbahAlat,
   onUbahPantangan,
   onUbahBahanDasar,
   onKirim,
-}: PropsTampilanFormulirProfil) {
+}: PropertiTampilanFormulirProfil) {
   const daftarBahanDasar = Array.from(new Set([...BAHAN_DASAR_BAWAAN, ...bahanDasar]));
 
   return (
-    <form className={gaya.bagian} onSubmit={onKirim} noValidate>
-      <fieldset className={gaya.fieldset}>
-        <legend className={gaya.legend}>Alat masak yang ada (wajib minimal 1)</legend>
-        {DAFTAR_ALAT.map((item) => (
-          <label key={item.kode} className={gaya.barisPilihan}>
-            <input
-              type="checkbox"
-              className={gaya.kotakCek}
-              checked={alat.includes(item.kode)}
-              disabled={sedangMenyimpan}
-              onChange={() => onUbahAlat(item.kode)}
-            />
-            <span>{item.label}</span>
-          </label>
-        ))}
+    <form className={gaya.tumpukAksi} onSubmit={onKirim} noValidate>
+      <fieldset className={`${gaya.fieldsetBersih} ${gaya.seksi} ${gaya.seksiTanpaGaris}`}>
+        <div className={gaya.kepalaSeksi}>
+          <legend className={gaya.judulSeksi}>Alat masak</legend>
+          <span className={gaya.petunjukSeksi}>Pilih minimal 1</span>
+        </div>
+
+        <div className={gaya.gridAlat}>
+          {DAFTAR_ALAT.map((item) => {
+            const dipilih = alat.includes(item.kode);
+            return (
+              <button
+                key={item.kode}
+                type="button"
+                className={gaya.kartuAlat}
+                aria-pressed={dipilih}
+                aria-label={item.label}
+                onClick={() => onUbahAlat(item.kode)}
+              >
+                {dipilih ? (
+                  <span className={gaya.lencanaCentangAlat} aria-hidden="true">
+                    <IkonCentang className={gaya.ikonCentangMini} strokeWidth={3.4} />
+                  </span>
+                ) : null}
+                <IlustrasiAlat kode={item.kode} className={gaya.gambarAlat} />
+                <span className={gaya.labelAlat}>{LABEL_ALAT_PENDEK[item.kode]}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {alasanBelumBoleh ? (
+          <p className={gaya.pesanGalat} role="alert">
+            {alasanBelumBoleh}
+          </p>
+        ) : null}
       </fieldset>
 
-      <fieldset className={gaya.fieldset}>
-        <legend className={gaya.legend}>Pantangan atau alergi (boleh kosong)</legend>
-        {DAFTAR_PANTANGAN.map((item) => (
-          <label key={item.kode} className={gaya.barisPilihan}>
-            <input
-              type="checkbox"
-              className={gaya.kotakCek}
-              checked={pantangan.includes(item.kode)}
-              disabled={sedangMenyimpan}
-              onChange={() => onUbahPantangan(item.kode)}
-            />
-            <span>{item.label}</span>
-          </label>
-        ))}
+      <fieldset className={`${gaya.fieldsetBersih} ${gaya.seksi}`}>
+        <div className={gaya.kepalaSeksi}>
+          <legend className={gaya.judulSeksi}>Pantangan</legend>
+          <span className={gaya.petunjukSeksi}>Boleh kosong</span>
+        </div>
+
+        <div className={gaya.gridCentang}>
+          {DAFTAR_PANTANGAN.map((item) => {
+            const dipilih = pantangan.includes(item.kode);
+            const panjang = item.label.includes("(");
+            return (
+              <label
+                key={item.kode}
+                className={`${gaya.labelCentang} ${dipilih ? gaya.labelCentangAktif : ""} ${
+                  panjang ? gaya.itemCentangPenuh : ""
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  className={gaya.kotakCentangAsli}
+                  checked={dipilih}
+                  onChange={() => onUbahPantangan(item.kode)}
+                />
+                <span>{item.label}</span>
+              </label>
+            );
+          })}
+        </div>
       </fieldset>
 
-      <fieldset className={gaya.fieldset}>
-        <legend className={gaya.legend}>Bahan dasar yang biasa ada di kos</legend>
-        <p>Centang bahan dasar yang biasanya tersedia. Kamu masih bisa mengubahnya saat cek bahan.</p>
-        {daftarBahanDasar.map((nama) => (
-          <label key={nama} className={gaya.barisPilihan}>
-            <input
-              type="checkbox"
-              className={gaya.kotakCek}
-              checked={bahanDasar.includes(nama)}
-              disabled={sedangMenyimpan}
-              onChange={() => onUbahBahanDasar(nama)}
-            />
-            <span>{nama}</span>
-          </label>
-        ))}
+      <fieldset className={`${gaya.fieldsetBersih} ${gaya.seksi}`}>
+        <div className={gaya.kepalaSeksi}>
+          <legend className={gaya.judulSeksi}>Bahan dasar yang biasa kamu punya</legend>
+          <span className={gaya.petunjukSeksi}>Stok rutin</span>
+        </div>
+
+        <div className={gaya.gridCentang}>
+          {daftarBahanDasar.map((nama) => {
+            const dipilih = bahanDasar.includes(nama);
+            return (
+              <label
+                key={nama}
+                className={`${gaya.labelCentang} ${dipilih ? gaya.labelCentangAktif : ""}`}
+              >
+                <input
+                  type="checkbox"
+                  className={gaya.kotakCentangAsli}
+                  checked={dipilih}
+                  onChange={() => onUbahBahanDasar(nama)}
+                />
+                <span className={!dipilih ? gaya.labelCoret : undefined}>{kapitalAwal(nama)}</span>
+              </label>
+            );
+          })}
+        </div>
       </fieldset>
 
-      {alasanBelumBoleh && <p role="status">{alasanBelumBoleh}</p>}
-      {pesanGalat && (
-        <p role="alert" className={gaya.kotakPesan}>
-          {pesanGalat}
-        </p>
-      )}
-      {pesanSukses && (
-        <p role="status" className={gaya.kotakPesan}>
-          {pesanSukses}
-        </p>
-      )}
+      <div className={`${gaya.barCtaBawah} ${tanpaNav ? gaya.barCtaTanpaNav : ""}`}>
+        {pesanGalat && pesanGalat !== alasanBelumBoleh ? (
+          <p className={gaya.pesanGalat} role="alert">
+            {pesanGalat}
+          </p>
+        ) : null}
 
-      <button
-        type="submit"
-        disabled={!bolehSimpan}
-        className={`${gaya.tombol} ${gaya.tombolUtama} ${gaya.tombolPenuh}`}
-      >
-        {sedangMenyimpan ? "Menyimpan..." : teksTombol}
-      </button>
+        {pesanSukses ? (
+          <p className={gaya.pesanSukses} role="status">
+            {pesanSukses}
+          </p>
+        ) : null}
+
+        <button
+          type="submit"
+          className={`${gaya.tombolUtama} ${gaya.penuh}`}
+          disabled={!bolehSimpan}
+        >
+          {sedangMenyimpan ? "Menyimpan..." : teksTombol}
+        </button>
+      </div>
     </form>
   );
 }
@@ -128,11 +184,11 @@ export function FormulirProfil({
   const router = useRouter();
   const state = useFormulirProfil({
     profilAwal,
-    setelahSimpan(profil) {
-      setelahSimpan?.(profil);
-      if (mode === "awal") router.push("/racik");
-      // Tombol kembali browser memakai halaman dari cache; refresh supaya bahan dasar yang baru terbaca
-      router.refresh();
+    setelahSimpan: (tersimpan) => {
+      setelahSimpan?.(tersimpan);
+      if (mode === "awal") {
+        router.replace("/racik");
+      }
     },
   });
 
@@ -147,6 +203,7 @@ export function FormulirProfil({
       bolehSimpan={state.bolehSimpan}
       alasanBelumBoleh={state.alasanBelumBoleh}
       teksTombol={mode === "awal" ? "Simpan dan mulai racik" : "Simpan profil"}
+      tanpaNav={mode === "awal"}
       onUbahAlat={state.ubahAlat}
       onUbahPantangan={state.ubahPantangan}
       onUbahBahanDasar={state.ubahBahanDasar}

@@ -77,8 +77,23 @@ export const LABEL_RATING: ReadonlyArray<{ nilai: number; teks: string }> = [
   { nilai: 5, teks: "5 (Enak sekali)" },
 ];
 
-function rapikanNama(teks: string): string {
+export function rapikanNamaBahan(teks: string): string {
   return teks.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export function kapitalAwal(teks: string): string {
+  const bersih = teks.trim();
+  if (!bersih) return "";
+  return bersih.charAt(0).toUpperCase() + bersih.slice(1);
+}
+
+// Menyembunyikan bahan dasar yang sudah muncul di daftar utama supaya tidak ganda (C3.5).
+export function saringBahanDasarTampil(
+  daftarBahanDasar: readonly string[],
+  bahanCek: ReadonlyArray<Pick<ItemBahanCek, "nama">>,
+): string[] {
+  const sudahDiDaftar = new Set(bahanCek.map((item) => rapikanNamaBahan(item.nama)));
+  return daftarBahanDasar.filter((nama) => !sudahDiDaftar.has(rapikanNamaBahan(nama)));
 }
 
 export type StatusCariMenu = {
@@ -95,8 +110,8 @@ export function cekBolehCariMenu(
   bahanDasarReferensi: readonly string[],
 ): StatusCariMenu {
   const belumYakin = bahanCek.filter((item) => !item.yakin).length;
-  const setDasar = new Set(bahanDasarReferensi.map(rapikanNama));
-  const jumlahSelainDasar = bahanCek.filter((item) => !setDasar.has(rapikanNama(item.nama))).length;
+  const setDasar = new Set(bahanDasarReferensi.map(rapikanNamaBahan));
+  const jumlahSelainDasar = bahanCek.filter((item) => !setDasar.has(rapikanNamaBahan(item.nama))).length;
 
   if (belumYakin > 0) {
     return {
@@ -147,13 +162,12 @@ export type HasilValidasiTambahBahan =
   | { sah: false; pesan: string };
 
 // Validasi input tambah bahan di Layar 2 memakai skema NamaBahan dari kontrak (PRD B8, C3.5).
+// Menolak bahan yang sudah ada di daftar tanpa membedakan huruf besar dan spasi berlebih.
 export function validasiTambahBahan(
   namaMentah: string,
   jumlahSaatIni: number,
+  bahanSaatIni: ReadonlyArray<Pick<ItemBahanCek, "nama"> | string> = [],
 ): HasilValidasiTambahBahan {
-  if (jumlahSaatIni >= MAKS_BAHAN_CEK) {
-    return { sah: false, pesan: `Daftar bahan maksimal ${MAKS_BAHAN_CEK} bahan.` };
-  }
   if (!namaMentah.trim()) {
     return { sah: false, pesan: "Ketik nama bahan dulu." };
   }
@@ -164,7 +178,19 @@ export function validasiTambahBahan(
       pesan: "Nama bahan hanya boleh huruf, angka, dan spasi, paling panjang 40 huruf.",
     };
   }
-  return { sah: true, nama: cek.data };
+  const namaRapih = cek.data.replace(/\s+/g, " ");
+  const kunciBaru = rapikanNamaBahan(namaRapih);
+  const sudahAda = bahanSaatIni.some((item) => {
+    const namaItem = typeof item === "string" ? item : item.nama;
+    return rapikanNamaBahan(namaItem) === kunciBaru;
+  });
+  if (sudahAda) {
+    return { sah: false, pesan: `${kapitalAwal(kunciBaru)} sudah ada di daftar.` };
+  }
+  if (jumlahSaatIni >= MAKS_BAHAN_CEK) {
+    return { sah: false, pesan: `Daftar bahan maksimal ${MAKS_BAHAN_CEK} bahan.` };
+  }
+  return { sah: true, nama: namaRapih };
 }
 
 export function ringkasanAlatResep(daftarAlat: readonly Alat[]): string {
