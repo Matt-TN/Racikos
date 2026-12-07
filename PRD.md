@@ -655,7 +655,7 @@ Bobot 2 dan 1, nilai rating, dan batas 7 hari adalah nilai awal. Kalau diubah se
   ],
   "bahan_hewani": ["ayam", "daging", "sapi", "kambing", "bebek", "ikan", "udang", "cumi",
     "kerang", "telur", "hati", "ampela", "lele", "salmon", "tuna", "kepiting", "sosis", "bakso", "nugget"],
-  "alias": { "telor": "telur", "cabe": "cabai", "bawang bombay": "bawang bombai" }
+  "alias": { "telor": "telur", "cabe": "cabai", "bawang bombay": "bawang bombai", "telur ayam": "telur" }
 }
 ```
 
@@ -789,6 +789,7 @@ lib/klien/
   gambar.ts                   # perkecil foto di canvas, ubah ke base64, lepas memori
   sesi-racik.tsx              # status satu sesi racik (React context), disalin ke sessionStorage tanpa foto
   catatan-uji.ts              # tulis baris sesi_racik (C5)
+  data-akun.ts                # baca dan simpan profil dan riwayat (C3.3, C3.8, C3.9)
 contoh/                       # JSON contoh sesuai kontrak (Lampiran 1)
 public/                       # ikon, tekstur, ilustrasi
 ```
@@ -1152,7 +1153,7 @@ Jangan diputuskan sendiri saat membangun. Tanyakan ke Matthew atau kelompok.
 1. Tanggal sesi 12 dan batas pengumpulan, untuk menyusun jadwal D1.
 2. Daftar tetap alat, pantangan, dan bahan dasar di A9.
 3. Isi akhir kamus alergen, setelah dicek dengan komposisi produk dan teks Perbadan Nomor 1 Tahun 2023.
-4. Model Gemini: `gemini-3.8-flash` utama dan `gemini-3.5-flash-lite` cadangan (Matthew, 7 Desember 2026). Ditinjau lagi setelah uji 20 foto.
+4. Model Gemini: `gemini-3.5-flash-lite` utama dan `gemini-3.8-flash` cadangan (Matthew, 7 Desember 2026). Urutannya ditukar setelah `gemini-3.8-flash` gagal di semua 6 panggilan uji. Ditinjau lagi setelah uji 20 foto.
 5. Target angka untuk keempat ukuran di A3, sebelum M5.
 6. Arah visual, dipilih Matthew dari kandidat impeccable di M4, setelah gambar taste baru masuk.
 7. Akun penguji: daftar sendiri lewat halaman Daftar (bawaan PRD ini), atau dibuatkan kelompok lalu email dan kata sandinya diberikan ke penguji.

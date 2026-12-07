@@ -243,3 +243,30 @@ GEMINI_MODEL_CADANGAN=gemini-3.5-flash-lite
 - Belum yakin: macetnya 3.8 Flash bisa hanya sementara. Semua panggilan dilakukan dalam waktu singkat di hari yang sama.
 - File yang diubah: lihat commit `b4ff19f`, lalu `tugas/CATATAN.md`. `lib/klien/`, `tes/klien/`, dan `tugas/m4-logika.md` milik Gemini tidak disentuh.
 - Untuk agen berikutnya: izin panggilan Gemini sungguhan dari Matthew hanya untuk 15 panggilan ini. Minta izin lagi sebelum menjalankan `uji-foto` atau `uji-api`.
+
+## 2026-12-07, Claude Code, review logika klien M4
+
+- Dari Matthew: kedua model Gemini sudah ditukar di `.env.local` dan Vercel (dicatat di D6 nomor 4), dan pendaftaran baru di Supabase sudah dimatikan. Alias "telur ayam" menjadi "telur" ditambahkan (B6).
+- Dicek di Supabase sungguhan dengan akun uji A: `simpanProfil` tanpa `user_id` berhasil, baik untuk profil baru maupun yang sudah ada. Profil A dikembalikan seperti semula.
+- Review `lib/klien/` (Gemini): sebagian besar sesuai PRD. Yang diperbaiki, dengan tes kecuali tombol Keluar:
+  - "Ketik bahan saja" setelah mencoba foto masih memuat daftar lama. Sekarang mulai kosong (C3.4).
+  - Bahan dan resep tetap ada di tab setelah Keluar, jadi bisa terlihat pengguna berikutnya. Tombol Keluar sekarang menghapusnya.
+  - Catatan uji ikut menyimpan nama bahan lewat `ditolak`. Sekarang hanya jenis alasannya, misalnya "bahan tidak tersedia"; nama alat tetap dicatat (C5).
+  - `dipilih_pada` tertimpa kalau pengguna mencari menu lagi di sesi yang sama. Sekarang hanya resep pertama yang dicatat (C5).
+  - Saat halaman pertama dimuat, catatan uji bisa tertulis dengan id palsu yang sama untuk semua orang. Id awal sekarang kosong, dan catatan dengan id kosong dilewati.
+  - Batas 90 detik tidak mencakup isi jawaban. Sekarang mencakup.
+  - `crypto.randomUUID` tidak ada saat HP membuka alamat laptop lewat http (C2), jadi sesi akan gagal dimulai. Sekarang ada cadangannya.
+  - Pesan untuk lebih dari 40 bahan menyuruh menambah bahan. Sekarang menyebut batas 1 sampai 40.
+- Hasil: 194 tes, build, dan lint lolos. Tidak ada panggilan Gemini sungguhan.
+- Belum dicoba: `lib/klien/gambar.ts` di HP sungguhan (orientasi, HEIC, memori Safari), dan tombol Keluar di browser setelah perubahan ini.
+- Gagal atau diblokir: tidak ada.
+- File yang diubah: `PRD.md` (B6, C2, D6), `data/aturan-bahan.json`, `komponen/tombol-keluar.tsx`, `lib/klien/`, `tes/klien/`, `tes/aturan-bahan.test.ts`, `tugas/CATATAN.md`. `tugas/m4-logika.md` ikut di-commit tanpa diubah.
+
+**Pertanyaan untuk Matthew**
+
+1. A10 menyebut kolom `ditolak` sebagai salinan jawaban API, tetapi C5 melarang mencatat nama bahan. Saya mengikuti C5. Akibatnya laporan bisa menghitung "pantangan Seafood", tetapi tidak tahu kata mana yang memicunya. Setuju?
+
+- Untuk agen berikutnya, saat membuat layar M4:
+  - Panggil `setHasilRacik(null)` saat "Cari menu" ditekan dan setelah profil disimpan, supaya resep lama tidak tampil.
+  - Catat `dipilih_pada` hanya kalau `sesi.sudahCatatDipilih` masih false, sebelum memanggil `pastikanIdRiwayat`.
+  - "Cari menu" butuh minimal satu bahan selain bahan dasar (C3.5). Fungsi untuk syarat ini belum ada.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import aturan from "../data/aturan-bahan.json";
+import { normalisasiNama } from "../lib/inti/normalisasi";
 import { periksaResep } from "../lib/inti/pemeriksa";
 import { PANTANGAN, type Pantangan } from "../lib/kontrak";
 
@@ -23,6 +24,14 @@ const periksaBahan = (nama: string, pantangan: Pantangan) =>
 describe("data/aturan-bahan.json (PRD B6)", () => {
   it.each(PANTANGAN)("punya kata kunci untuk %s", (pantangan) => {
     expect(aturan.kamus_alergen.find((entri) => entri.kelompok === pantangan)?.kata_kunci.length).toBeGreaterThan(0);
+  });
+
+  it('"telur ayam" dan "telor ayam" dibaca sebagai telur, "ayam" tetap ayam', () => {
+    expect(["Telur ayam", "telor ayam", "ayam"].map((nama) => normalisasiNama(nama, aturan.alias))).toEqual([
+      "telur",
+      "telur",
+      "ayam",
+    ]);
   });
 
   // Keputusan Matthew yang masih dicek kelompok. Kalau kelompok memutuskan lain, ubah tes ini juga.
