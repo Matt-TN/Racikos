@@ -594,6 +594,8 @@ Mengembalikan `{ ok: true, versi }` tanpa perlu masuk. Dipakai untuk mengecek se
 7. Urutkan yang lolos (B5), lalu kembalikan `JawabanRacik`. Kalau tidak ada yang lolos, kembalikan `resep: []` dengan `ditolak` terisi (bukan galat).
 8. Field tambahan di `ResepTampil` (`skor`, `mirip_minggu_ini`, `hampir_busuk_terpakai`, `pengganti`, `pantangan_dicek`) dihitung server, supaya halaman hanya menampilkan.
 
+**Batas waktu 80 detik** untuk seluruh permintaan, dihitung sejak permintaan diterima, supaya jawaban sampai sebelum batas tunggu halaman (C3.6). Saat batas tercapai, panggilan AI yang masih berjalan dibatalkan dan resep yang sudah lolos dikembalikan, walau kurang dari 3. Kalau AI belum sempat menjawab sekali pun, kembalikan `AI_GAGAL`. Dibangun dan dites di M3 (Matthew, 7 Desember 2026).
+
 Satu sesi memakai paling banyak 4 panggilan AI: 1 pengenalan bahan, 1 pembuat resep, dan paling banyak 2 kali buat ulang. API tidak menulis apa pun ke database; riwayat dan catatan uji ditulis halaman (C3.8, C5).
 
 ## B4. Aturan pasti (E)
@@ -1145,7 +1147,7 @@ Jangan diputuskan sendiri saat membangun. Tanyakan ke Matthew atau kelompok.
 5. Target angka untuk keempat ukuran di A3, sebelum M5.
 6. Arah visual, dipilih Matthew dari kandidat impeccable di M4, setelah gambar taste baru masuk.
 7. Akun penguji: daftar sendiri lewat halaman Daftar (bawaan PRD ini), atau dibuatkan kelompok lalu email dan kata sandinya diberikan ke penguji.
-8. Kapan data uji di Supabase dihapus. Tanggal ini ditulis di pemberitahuan privasi (C3.2).
+8. Kapan data uji di Supabase dihapus. Tanggal ini ditulis di pemberitahuan privasi (C3.2). Belum ada penguji yang boleh mendaftar sebelum tanggalnya ditetapkan (Matthew).
 
 Sudah diputuskan:
 

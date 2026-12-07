@@ -143,3 +143,15 @@ Nama menu dicek di dokumentasi Vercel, bukan di dashboard. Yang bertanda (*) tid
 **Masih menunggu Matthew di Supabase:** pengaturan Auth (Confirm email mati, kata sandi minimal 8), dua akun uji, dan `.env.local`. Setelah itu jalankan `npm.cmd run cek-rls`.
 
 - Untuk agen berikutnya (M2 bagian 2): adapter `@google/genai` harus meneruskan `signal` dan melempar galat dengan `status` HTTP, karena galat tanpa status dianggap koneksi putus. Cek apakah Gemini menerima `$schema` dari `z.toJSONSchema`. Cek sesi dan batas 4 MB ada di route, bukan di `kenaliBahan`.
+
+## 2026-12-07, Claude Code, cek RLS pertama dan batas 80 detik
+
+- Jawaban Matthew:
+  - Tanggal hapus data uji belum ada. Tidak ada penguji yang mendaftar sebelum tanggal itu ditetapkan (dicatat di D6 nomor 8).
+  - Seluruh permintaan `/api/racik-resep` dibatasi 80 detik, lalu resep yang sudah lolos dikembalikan (B3.4). Dibangun di M3. Tambahan dari saya: kalau AI belum menjawab sekali pun saat batas tercapai, jawabannya `AI_GAGAL`.
+  - Aturan waktu di B3.2 disetujui.
+- Gagal atau diblokir: `npm.cmd run cek-rls` sudah dijalankan ke Supabase sungguhan. Akun uji A bisa masuk, akun uji B ditolak (`invalid_credentials`), jadi skrip berhenti sebelum menulis data. **RLS dengan akun sungguhan belum terbukti.** Kodenya tidak bermasalah; email atau kata sandi B di `.env.local` tidak cocok dengan Supabase.
+- **Wajib sebelum penguji bergabung:** kedua akun uji memakai kata sandi sementara yang lemah. Ganti kedua akun itu.
+- Belum yakin: pengaturan Auth menurut Matthew sudah selesai, tetapi belum saya cek.
+- File yang diubah: `PRD.md` (B3.4, D6), `tugas/CATATAN.md`. File M2 bagian 2 milik Gemini tidak disentuh.
+- Untuk agen berikutnya: ulangi `npm.cmd run cek-rls` setelah Matthew memperbaiki akun B.
