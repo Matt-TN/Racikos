@@ -41,6 +41,8 @@ export type OpsiPanggilAI<T> = {
   skema: z.ZodType<T>;
   panggilModel: PemanggilModel;
   batasWaktuMs?: number;
+  // Batas seluruh permintaan (B3.4). Kalau dibatalkan, semua panggilan berhenti dan model cadangan tidak dicoba.
+  signal?: AbortSignal;
 };
 
 export type HasilAI<T> = {
@@ -77,21 +79,29 @@ function klasifikasiGalat(err: unknown): JenisGagalModel {
 }
 
 // Menjalankan kerja satu model, termasuk coba ulangnya, dengan satu batas waktu.
-async function denganBatasWaktu<T>(kerja: (signal: AbortSignal) => Promise<T>, batasWaktuMs: number): Promise<T> {
+async function denganBatasWaktu<T>(
+  kerja: (signal: AbortSignal) => Promise<T>,
+  batasWaktuMs: number,
+  signalLuar?: AbortSignal,
+): Promise<T> {
   const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let hentikan = () => {};
 
-  const janjiTimeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
+  const janjiBerhenti = new Promise<never>((_, reject) => {
+    hentikan = () => {
       controller.abort();
       reject(new GagalModelInternal("sementara", "Batas waktu panggilan AI terlampaui."));
-    }, batasWaktuMs);
+    };
   });
+  const timer = setTimeout(hentikan, batasWaktuMs);
+  signalLuar?.addEventListener("abort", hentikan);
+  if (signalLuar?.aborted) hentikan();
 
   try {
-    return await Promise.race([kerja(controller.signal), janjiTimeout]);
+    return await Promise.race([kerja(controller.signal), janjiBerhenti]);
   } finally {
-    if (timer !== undefined) clearTimeout(timer);
+    clearTimeout(timer);
+    signalLuar?.removeEventListener("abort", hentikan);
   }
 }
 
@@ -151,6 +161,7 @@ export async function panggilAI<T>(opsi: OpsiPanggilAI<T>): Promise<HasilAI<T>> 
       (signal) =>
         panggilSatuModel(modelUtama, opsi.instruksi, opsi.isi, opsi.skema, skemaJson, opsi.panggilModel, signal),
       batasWaktuMs,
+      opsi.signal,
     );
     return { data, model_dipakai: modelUtama };
   } catch (err) {
@@ -167,6 +178,7 @@ export async function panggilAI<T>(opsi: OpsiPanggilAI<T>): Promise<HasilAI<T>> 
       (signal) =>
         panggilSatuModel(modelCadangan, opsi.instruksi, opsi.isi, opsi.skema, skemaJson, opsi.panggilModel, signal),
       batasWaktuMs,
+      opsi.signal,
     );
     return { data, model_dipakai: modelCadangan };
   } catch (err) {

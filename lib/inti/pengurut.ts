@@ -4,7 +4,7 @@ import { kunciNama, normalisasiNama, type AturanBahan } from "./normalisasi";
 import type { KonteksRacik } from "./pemeriksa";
 import { hitungPreferensi } from "./preferensi";
 
-const TUJUH_HARI_MS = 7 * 24 * 60 * 60 * 1000;
+export const TUJUH_HARI_MS = 7 * 24 * 60 * 60 * 1000;
 
 function hampirBusukTerpakai(resep: ResepAI, bahanFinal: BahanFinal[], alias: AturanBahan["alias"]): string[] {
   const dipakai = resep.bahan
