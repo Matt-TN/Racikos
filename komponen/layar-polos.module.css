@@ -1,0 +1,301 @@
+/* CSS polos sementara sebelum DESIGN.md (PRD C6.4, C6.5):
+   hanya tata letak satu kolom 360 px, teks 1rem (16 px), dan target sentuh 3rem (48 px).
+   Tanpa palet warna desain, tanpa font khusus, tanpa gradasi, tanpa tombol pil. */
+
+.wadahAplikasi {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.halaman {
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 1rem 1rem calc(5.5rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.halamanTanpaNav {
+  padding-bottom: 2rem;
+}
+
+.judul {
+  font-size: 1.375rem;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.subjudul {
+  font-size: 1.125rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.bagian {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.fieldset {
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.legend {
+  font-weight: 700;
+  padding: 0 0.25rem;
+}
+
+.barisPilihan {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.375rem 0.25rem;
+  cursor: pointer;
+}
+
+.kotakCek {
+  width: 1.375rem;
+  height: 1.375rem;
+  flex-shrink: 0;
+}
+
+.inputTeks {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: inherit;
+}
+
+.inputTeks:focus-visible,
+.tombol:focus-visible,
+.tautanTombol:focus-visible,
+.tautanNav:focus-visible,
+.kotakCek:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.tombol,
+.tautanTombol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  min-width: 3rem;
+  padding: 0.625rem 1rem;
+  font-size: 1rem;
+  font-family: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.tombolUtama {
+  border-width: 2px;
+}
+
+.tombol:active:not(:disabled),
+.tautanTombol:active {
+  transform: translateY(1px);
+}
+
+.tombol:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tombolPenuh {
+  width: 100%;
+}
+
+/* Memastikan tombol bawaan seperti TombolKeluar juga punya area sentuh 48 px. */
+.pembungkusTombolBawaan button {
+  min-height: 3rem;
+  min-width: 3rem;
+  padding: 0.625rem 1rem;
+  font-size: 1rem;
+  font-family: inherit;
+  font-weight: 600;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pembungkusTombolBawaan button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.barisAksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.kolomAksi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.inputTersembunyi {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.gridFoto {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+}
+
+.itemFoto {
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pratinjauFoto {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+}
+
+.daftarPolos {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.daftarBernomor {
+  padding-left: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.daftarPoin {
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.kartu {
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  padding: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.barisLabel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.labelStatus {
+  display: inline-block;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.kotakPesan {
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tautanTeks {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  color: inherit;
+  text-decoration: underline;
+  font-size: 1rem;
+}
+
+.tautanTeks:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.navBawah {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--background, #ffffff);
+  border-top: 1px solid currentColor;
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+
+.daftarNav {
+  list-style: none;
+  max-width: 30rem;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.tautanNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0.5rem;
+  font-size: 1rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.tautanNavAktif {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}

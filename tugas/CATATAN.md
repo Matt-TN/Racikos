@@ -272,3 +272,44 @@ GEMINI_MODEL_CADANGAN=gemini-3.5-flash-lite
   - Catat `dipilih_pada` hanya kalau `sesi.sudahCatatDipilih` masih false, sebelum memanggil `pastikanIdRiwayat`.
   - "Cari menu" butuh minimal satu bahan selain bahan dasar (C3.5). Fungsi untuk syarat ini belum ada.
   - Saat memanggil `/api/racik-resep`, isi `bahan_dasar` dengan `sesi.bahanDasarDipakai`.
+
+## 2026-12-07, Claude Code, review layar polos M4
+
+- Dari Matthew: catatan uji tidak menyimpan nama bahan. A10 dan C5 sudah disamakan. Di `supabase/0001_awal.sql` hanya komentarnya yang berubah, jadi tidak perlu dijalankan ulang.
+- Dicek di Supabase sungguhan:
+  - Satu baris `sesi_racik` ditulis lewat fungsi aplikasi dengan akun uji B. Semua 20 kolom tersimpan benar, dan `ditolak` tanpa nama bahan.
+  - `hapusDataSaya` dengan akun B menghapus semua baris B di tiga tabel. Data A tetap sama, tetapi A hanya punya baris profil. Untuk `riwayat` dan `sesi_racik`, buktinya tetap dari cek-rls sebelumnya (B tidak bisa menghapus milik A).
+  - Akun B sekarang kosong, jadi masuk dengan B akan membuka Profil awal.
+- Review layar (Gemini): alurnya sesuai PRD. Yang diperbaiki:
+  - Meninggalkan Layar 1 saat foto dikenali: jawaban yang terlambat bisa menimpa daftar yang sudah diketik dan memindahkan halaman. Sekarang dibatalkan.
+  - Catatan uji sesi kedua: `mulai_pada` terisi saat tombol ditekan, bukan saat Layar 1 dibuka, jadi waktu memotret tidak terhitung. Setelah profil disimpan, masak berikutnya juga menimpa baris sesi lama. Keduanya sudah benar sekarang (C5).
+  - Risiko dari catatan sebelumnya ditutup: kalau orang lain masuk di tab yang sama, bahan dan resep pengguna lama dibuang. Pengguna yang sama tetap bisa melanjutkan.
+  - Profil awal tidak lagi menampilkan formulir kosong kalau profil gagal dibaca, karena menyimpannya bisa menghapus pantangan.
+  - "Mulai racik baru" dan "Racik lagi" sempat menampilkan pesan salah seperti "Resep tidak ditemukan". Memuat ulang Layar 2 sempat menampilkan daftar kosong.
+  - Teks Layar 1 "Foto tidak disimpan" diganti, karena Google ikut memproses foto.
+  - Kecil: pesan "Profil tersimpan" hilang saat profil pertama disimpan di tab Profil, bahan dasar lama muncul setelah tombol kembali browser, jumlah di Riwayat, dan label tombol untuk pembaca layar.
+- Dicoba di browser lebar 360 px dengan data contoh dan Supabase tiruan di laptop: seluruh alur, muat ulang, tombol kembali, ketuk dua kali, ganti pengguna, hapus data, dan Keluar. Tidak ada geser ke samping di Layar 1, 2, dan 3.
+- Hasil: 207 tes, build, dan lint lolos. Tidak ada panggilan Gemini sungguhan.
+- Gagal atau diblokir: tidak ada.
+- Belum yakin:
+  - Tahap "Mengecek alat dan pantangan" muncul setelah 2,5 detik, bukan dari kabar server.
+  - Pesan "Foto ini tidak bisa dibaca" hilang begitu Layar 2 terbuka, jadi bisa terlewat kalau foto lain berhasil.
+  - Sesi yang ditinggal sebelum resep tampil lalu dilanjutkan lama kemudian memakai `mulai_pada` yang lama. Abaikan baris yang waktunya tidak wajar.
+  - Di `npm run dev`, "Cari menu" bisa memanggil API dua kali (React Strict Mode). Di situs yang sudah di-deploy tidak.
+- File yang diubah: `PRD.md` (A10, C2, C4, C5), `supabase/0001_awal.sql` (komentar), `app/(aplikasi)/`, `komponen/`, `lib/klien/`, `tes/klien/`, `tugas/CATATAN.md`. `tugas/m4-layar-polos.md` ikut di-commit tanpa diubah.
+
+**Daftar uji HP untuk Matthew** (https://racikos.vercel.app, di Chrome Android dan Safari iPhone; memakai kuota Gemini sungguhan)
+
+1. [ ] Masuk dengan akun B. Profil awal terbuka; isi alat dan satu pantangan, lalu simpan.
+2. [ ] "Ambil foto": kamera belakang terbuka, dan foto tidak terbalik atau hilang setelah kembali ke Racikos.
+3. [ ] "Pilih dari galeri": pilih 5 foto sekaligus, di Android termasuk satu HEIC kalau ada. Lalu "Kenali bahan".
+4. [ ] Layar 2: "Cari menu" mati sampai semua "Benar?" dijawab. Tambah dan hapus satu bahan.
+5. [ ] Layar 3: setiap kartu berlabel "dibuat AI" dan tidak perlu digeser ke samping. Muat ulang halaman: resepnya tetap sama.
+6. [ ] Layar 4: "Selesai masak", beri rating, lalu cek Riwayat hanya berisi satu baris untuk masakan itu.
+7. [ ] Tombol kembali browser dari Layar 4 sampai Layar 1 berjalan wajar.
+8. [ ] Perbesar huruf browser: semua tombol dan teks masih terbaca.
+9. [ ] Keluar, lalu masuk dengan akun A di tab yang sama: bahan dan resep B tidak terlihat.
+10. [ ] Di Supabase, baris terbaru `sesi_racik` terisi dan tidak memuat nama bahan. Terakhir, coba "Hapus data saya" dengan akun B saja.
+
+- Saat review ini berjalan, arah desain baru ditulis di `PRD.md` (A6, A7, C6, D1, D3, D6), `AGENTS.md`, dan `PRODUCT.md` oleh sesi lain. Bagian itu tidak saya ubah dan tidak saya commit.
+- Untuk agen berikutnya: saat desain (M4), ikuti arah itu. Ganti markup di `komponen/` dan CSS-nya; logikanya di `lib/klien/use-*.ts`.

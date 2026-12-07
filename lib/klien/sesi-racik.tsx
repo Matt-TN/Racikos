@@ -12,6 +12,7 @@ import {
 } from "../kontrak";
 
 export const KUNCI_SESSION_STORAGE = "racikos_sesi_racik_v1";
+const KUNCI_PEMILIK = "racikos_pemilik_sesi";
 
 export const SkemaItemBahanCek = z.object({
   id: z.string().min(1),
@@ -123,6 +124,18 @@ export function hapusSesiDariStorage(storage?: Pick<Storage, "removeItem"> | nul
   if (!storage) return;
   try {
     storage.removeItem(KUNCI_SESSION_STORAGE);
+  } catch {
+    // Abaikan kalau browser memblokir akses sessionStorage.
+  }
+}
+
+// Login bisa kedaluwarsa tanpa tombol Keluar, lalu orang lain masuk di tab yang sama.
+// Bahan dan resep pengguna sebelumnya dibuang; pengguna yang sama tetap bisa melanjutkan.
+function buangSesiPenggunaLain(storage: StorageMinimal | null, pemilik: string): void {
+  try {
+    if (!storage || storage.getItem(KUNCI_PEMILIK) === pemilik) return;
+    storage.removeItem(KUNCI_SESSION_STORAGE);
+    storage.setItem(KUNCI_PEMILIK, pemilik);
   } catch {
     // Abaikan kalau browser memblokir akses sessionStorage.
   }
@@ -275,6 +288,12 @@ export function jumlahBelumYakin(sesi: StatusSesiRacik): number {
   return sesi.bahanCek.filter((item) => !item.yakin).length;
 }
 
+// Setelah resep tampil atau dibuka, memulai lagi dari Layar 1 adalah sesi baru dengan baris catatan uji sendiri (C5).
+// sudahCatatDipilih ikut dicek karena menyimpan profil mengosongkan hasilRacik.
+export function perluSesiBaru(sesi: StatusSesiRacik): boolean {
+  return !sesi.sesiId || sesi.hasilRacik !== null || sesi.sudahCatatDipilih;
+}
+
 export type TokoSesiRacik = {
   langganan: (pendengar: () => void) => () => void;
   ambilSnapshot: () => StatusSesiRacik;
@@ -284,7 +303,7 @@ export type TokoSesiRacik = {
 };
 
 // Toko sesi ringan yang langsung sinkron ke sessionStorage (tidak pernah localStorage).
-export function buatTokoSesiRacik(storage?: StorageMinimal | null): TokoSesiRacik {
+export function buatTokoSesiRacik(storage?: StorageMinimal | null, pemilik?: string): TokoSesiRacik {
   const ambilStorage = (): StorageMinimal | null => {
     if (storage !== undefined) return storage;
     if (typeof window === "undefined") return null;
@@ -301,6 +320,7 @@ export function buatTokoSesiRacik(storage?: StorageMinimal | null): TokoSesiRaci
   function muatAwal(): StatusSesiRacik {
     if (state) return state;
     const s = ambilStorage();
+    if (pemilik) buangSesiPenggunaLain(s, pemilik);
     const tersimpan = bacaSesiDariStorage(s);
     if (tersimpan) {
       state = tersimpan;
@@ -367,12 +387,14 @@ const ContextSesiRacik = createContext<NilaiContextSesiRacik | null>(null);
 
 export function ProviderSesiRacik({
   children,
+  pemilik,
   toko: tokoKhusus,
 }: {
   children?: ReactNode;
+  pemilik?: string; // id pengguna yang sedang masuk
   toko?: TokoSesiRacik;
 }) {
-  const toko = useMemo(() => tokoKhusus ?? buatTokoSesiRacik(), [tokoKhusus]);
+  const toko = useMemo(() => tokoKhusus ?? buatTokoSesiRacik(undefined, pemilik), [tokoKhusus, pemilik]);
   const sesi = useSyncExternalStore(toko.langganan, toko.ambilSnapshot, toko.ambilSnapshotServer);
 
   const nilai = useMemo<NilaiContextSesiRacik>(

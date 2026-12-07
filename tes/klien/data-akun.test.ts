@@ -3,9 +3,11 @@ import {
   BAHAN_DASAR_BAWAAN,
   bacaProfil,
   bacaRiwayat,
+  hapusDataSaya,
   simpanProfil,
   tambahRiwayat,
   type KlienDataAkun,
+  type KlienHapusData,
   type MasukanRiwayat,
 } from "../../lib/klien/data-akun";
 
@@ -188,5 +190,53 @@ describe("lib/klien/data-akun", () => {
       ),
     ).rejects.toThrow(/tidak valid/);
     expect(fromSpy).not.toHaveBeenCalled();
+  });
+
+  it("menghapus riwayat, sesi_racik, dan profil milik pengguna saat hapusDataSaya dipanggil", async () => {
+    const dihapus: { tabel: string; kolom: string; nilai: string }[] = [];
+    const klien: KlienHapusData = {
+      auth: {
+        getUser: async () => ({ data: { user: { id: "user-123" } }, error: null }),
+      },
+      from: (tabel) => ({
+        delete: () => ({
+          eq: async (kolom, nilai) => {
+            dihapus.push({ tabel, kolom, nilai });
+            return { error: null };
+          },
+        }),
+      }),
+    };
+
+    await hapusDataSaya(klien);
+    expect(dihapus).toEqual([
+      { tabel: "riwayat", kolom: "user_id", nilai: "user-123" },
+      { tabel: "sesi_racik", kolom: "user_id", nilai: "user-123" },
+      { tabel: "profil", kolom: "user_id", nilai: "user-123" },
+    ]);
+
+    const tanpaSesi: KlienHapusData = {
+      auth: {
+        getUser: async () => ({ data: { user: null }, error: null }),
+      },
+      from: () => ({
+        delete: () => ({
+          eq: async () => ({ error: null }),
+        }),
+      }),
+    };
+    await expect(hapusDataSaya(tanpaSesi)).rejects.toThrow(/Sesi masukmu sudah habis/);
+
+    const gagalHapus: KlienHapusData = {
+      auth: {
+        getUser: async () => ({ data: { user: { id: "user-123" } }, error: null }),
+      },
+      from: (tabel) => ({
+        delete: () => ({
+          eq: async () => ({ error: tabel === "sesi_racik" ? { message: "err" } : null }),
+        }),
+      }),
+    };
+    await expect(hapusDataSaya(gagalHapus)).rejects.toThrow(/Gagal menghapus data/);
   });
 });

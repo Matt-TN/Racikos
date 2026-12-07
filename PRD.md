@@ -471,7 +471,7 @@ create table sesi_racik (
   cari_menu_pada timestamptz,
   resep_tampil_pada timestamptz,
   resep_tampil smallint,
-  ditolak jsonb,                                       -- salinan JawabanRacik.ditolak
+  ditolak jsonb,                                       -- JawabanRacik.ditolak tanpa nama bahan (C5)
   percobaan smallint,
   ms_kenali integer,
   ms_racik integer,
@@ -789,7 +789,9 @@ lib/klien/
   gambar.ts                   # perkecil foto di canvas, ubah ke base64, lepas memori
   sesi-racik.tsx              # status satu sesi racik (React context), disalin ke sessionStorage tanpa foto
   catatan-uji.ts              # tulis baris sesi_racik (C5)
-  data-akun.ts                # baca dan simpan profil dan riwayat (C3.3, C3.8, C3.9)
+  data-akun.ts                # baca dan simpan profil dan riwayat, hapus data (C3.3, C3.8 sampai C3.10)
+  label.ts                    # label A9 dan teks kartu, syarat tombol "Cari menu" (C3.5, C3.7)
+  use-*.ts                    # logika setiap layar; tampilannya di komponen/
 contoh/                       # JSON contoh sesuai kontrak (Lampiran 1)
 public/                       # ikon, tekstur, ilustrasi
 ```
@@ -886,7 +888,7 @@ Ubah profil, "Keluar", tautan ke pemberitahuan privasi, dan "Hapus data saya" de
 |---|---|
 | Supabase: `profil`, `riwayat`, `sesi_racik` | Lihat A10 |
 | Cookie sesi Supabase | Diatur `@supabase/ssr`; jangan dibaca atau diubah sendiri |
-| `sessionStorage` | Status sesi racik yang sedang berjalan (bahan final, jawaban resep), tanpa foto, supaya memuat ulang halaman tidak menghapus resep dan tidak memanggil AI lagi |
+| `sessionStorage` | Status sesi racik yang sedang berjalan (bahan final, jawaban resep), tanpa foto, supaya memuat ulang halaman tidak menghapus resep dan tidak memanggil AI lagi. Id pengguna ikut disimpan, supaya sesi dibuang kalau orang lain masuk di tab yang sama |
 
 Foto hanya ada di memori selama Layar 1 (C3.4). Tidak ada data di localStorage.
 
@@ -896,7 +898,7 @@ Supaya Tabel 14 bisa diukur tanpa mengandalkan ingatan, setiap sesi racik dituli
 
 - Baris dibuat saat Layar 1 dibuka untuk sesi baru, dengan `id` dari `crypto.randomUUID()`. Kolom lain diisi dengan `upsert` di setiap langkah: jalur dan jumlah foto saat "Kenali bahan" atau "Ketik bahan saja", jumlah bahan dikenali dan `daftar_tampil_pada` saat Layar 2 tampil, jumlah bahan dihapus, ditambah, dan tanda hampir busuk yang diubah saat "Cari menu", jawaban API (`ditolak`, `percobaan`, `model_dipakai`, `resep_tampil`) saat resep tampil, lama setiap panggilan API dalam milidetik, `dipilih_pada` saat resep pertama dibuka di Layar 4, dan `selesai_masak_pada`.
 - Rating ada di `riwayat`, terhubung lewat `sesi_id`.
-- Tidak mencatat foto, nama bahan, atau teks bebas; hanya jumlah dan waktu.
+- Tidak mencatat foto, nama bahan, atau teks bebas; hanya jumlah dan waktu. Di kolom `ditolak`, alasan disimpan tanpa nama bahan atau kata pemicunya: "pantangan Seafood: udang" menjadi "pantangan Seafood". Nama alat tetap dicatat (Matthew, 7 Desember 2026).
 - Kelompok membaca dan mengekspor tabel ini lewat dashboard Supabase (A10). Waktu dari mau masak sampai memilih menu adalah `dipilih_pada` dikurangi `mulai_pada`. Baris yang `jalur`-nya kosong berarti Layar 1 dibuka lalu ditinggalkan; baris ini tidak dipakai untuk ukuran waktu.
 
 Penulisan catatan uji tidak boleh menghambat pengguna: kalau gagal, alur tetap jalan.

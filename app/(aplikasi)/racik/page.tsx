@@ -1,15 +1,31 @@
 import { redirect } from "next/navigation";
+import gaya from "@/komponen/layar-polos.module.css";
+import { LayarFoto } from "@/komponen/layar-foto";
+import { Profil } from "@/lib/kontrak";
 import { buatKlienServer } from "@/lib/supabase/server";
 
-// Halaman sementara; Layar 1 dibuat di M4 (C3.4)
+// Layar 1: Foto bahan (PRD C3.4). Hanya bisa dibuka kalau profil sudah ada.
 export default async function HalamanRacik() {
   const supabase = await buatKlienServer();
   // RLS hanya mengembalikan baris milik pengguna ini
-  const { data: profil, error } = await supabase.from("profil").select("user_id").maybeSingle();
+  const { data: profil, error } = await supabase
+    .from("profil")
+    .select("alat, pantangan, bahan_dasar")
+    .maybeSingle();
+
   if (error) {
     console.error("Gagal membaca profil:", error.code);
-    return <main>Profil tidak bisa dibaca. Coba lagi sebentar lagi.</main>;
+    return (
+      <main className={gaya.halaman}>
+        <p role="alert">Profil tidak bisa dibaca. Coba lagi sebentar lagi.</p>
+      </main>
+    );
   }
+
   if (!profil) redirect("/profil-awal");
-  return <main>Kamu sudah masuk. Halaman Racik sedang dibangun.</main>;
+
+  const valid = Profil.safeParse(profil);
+  const bahanDasarProfil = valid.success ? valid.data.bahan_dasar : [];
+
+  return <LayarFoto bahanDasarProfil={bahanDasarProfil} />;
 }

@@ -1,0 +1,215 @@
+// Label tetap (PRD A9) dan fungsi pembantu murni untuk layar kerja (C3.3 sampai C3.10).
+// Dipisah dari markup supaya tampilan bisa diganti saat DESIGN.md jadi tanpa mengubah aturan.
+import {
+  ALAT,
+  NamaBahan,
+  PANTANGAN,
+  type Alat,
+  type JawabanRacik,
+  type Pantangan,
+  type ResepTampil,
+} from "../kontrak";
+import type { ItemBahanCek } from "./sesi-racik";
+
+export const MAKS_BAHAN_CEK = 40;
+
+export const LABEL_ALAT: Record<Alat, string> = {
+  rice_cooker: "Rice cooker",
+  kompor: "Kompor (listrik, gas, atau portable)",
+  teflon: "Teflon atau wajan",
+  panci: "Panci",
+  air_fryer: "Air fryer",
+  microwave: "Microwave",
+};
+
+export const LABEL_ALAT_PENDEK: Record<Alat, string> = {
+  rice_cooker: "Rice cooker",
+  kompor: "Kompor",
+  teflon: "Teflon",
+  panci: "Panci",
+  air_fryer: "Air fryer",
+  microwave: "Microwave",
+};
+
+export const LABEL_PANTANGAN: Record<Pantangan, string> = {
+  telur: "Telur",
+  ikan: "Ikan",
+  seafood: "Seafood (udang, kepiting, kerang, cumi)",
+  kacang_tanah: "Kacang tanah",
+  kacang_lain: "Kacang lain (mete, almond, kenari)",
+  kedelai: "Kedelai",
+  susu: "Susu",
+  gandum: "Gandum (gluten)",
+  babi: "Babi",
+  alkohol: "Alkohol masak",
+};
+
+export const LABEL_PANTANGAN_PENDEK: Record<Pantangan, string> = {
+  telur: "Telur",
+  ikan: "Ikan",
+  seafood: "Seafood",
+  kacang_tanah: "Kacang tanah",
+  kacang_lain: "Kacang lain",
+  kedelai: "Kedelai",
+  susu: "Susu",
+  gandum: "Gandum",
+  babi: "Babi",
+  alkohol: "Alkohol masak",
+};
+
+export const DAFTAR_ALAT: ReadonlyArray<{ kode: Alat; label: string }> = ALAT.map((kode) => ({
+  kode,
+  label: LABEL_ALAT[kode],
+}));
+
+export const DAFTAR_PANTANGAN: ReadonlyArray<{ kode: Pantangan; label: string }> = PANTANGAN.map(
+  (kode) => ({
+    kode,
+    label: LABEL_PANTANGAN[kode],
+  }),
+);
+
+export const LABEL_RATING: ReadonlyArray<{ nilai: number; teks: string }> = [
+  { nilai: 1, teks: "1 (Kurang cocok)" },
+  { nilai: 2, teks: "2 (Biasa saja)" },
+  { nilai: 3, teks: "3 (Lumayan)" },
+  { nilai: 4, teks: "4 (Enak)" },
+  { nilai: 5, teks: "5 (Enak sekali)" },
+];
+
+function rapikanNama(teks: string): string {
+  return teks.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export type StatusCariMenu = {
+  boleh: boolean;
+  belumYakin: number;
+  jumlahSelainDasar: number;
+  alasan: string | null;
+};
+
+// Aturan aktifnya tombol "Cari menu" di Layar 2 (PRD C3.5):
+// semua tanda "Benar?" sudah dijawab, dan ada minimal satu bahan selain bahan dasar (maksimal 40).
+export function cekBolehCariMenu(
+  bahanCek: readonly ItemBahanCek[],
+  bahanDasarReferensi: readonly string[],
+): StatusCariMenu {
+  const belumYakin = bahanCek.filter((item) => !item.yakin).length;
+  const setDasar = new Set(bahanDasarReferensi.map(rapikanNama));
+  const jumlahSelainDasar = bahanCek.filter((item) => !setDasar.has(rapikanNama(item.nama))).length;
+
+  if (belumYakin > 0) {
+    return {
+      boleh: false,
+      belumYakin,
+      jumlahSelainDasar,
+      alasan: `Cek ${belumYakin} bahan bertanda Benar? dulu.`,
+    };
+  }
+
+  if (bahanCek.length === 0) {
+    return {
+      boleh: false,
+      belumYakin,
+      jumlahSelainDasar,
+      alasan: "Tambahkan minimal 1 bahan dulu.",
+    };
+  }
+
+  if (bahanCek.length > MAKS_BAHAN_CEK) {
+    return {
+      boleh: false,
+      belumYakin,
+      jumlahSelainDasar,
+      alasan: `Maksimal ${MAKS_BAHAN_CEK} bahan. Hapus sebagian dulu.`,
+    };
+  }
+
+  if (jumlahSelainDasar === 0) {
+    return {
+      boleh: false,
+      belumYakin,
+      jumlahSelainDasar,
+      alasan: "Tambahkan minimal 1 bahan selain bahan dasar dulu.",
+    };
+  }
+
+  return {
+    boleh: true,
+    belumYakin,
+    jumlahSelainDasar,
+    alasan: null,
+  };
+}
+
+export type HasilValidasiTambahBahan =
+  | { sah: true; nama: string }
+  | { sah: false; pesan: string };
+
+// Validasi input tambah bahan di Layar 2 memakai skema NamaBahan dari kontrak (PRD B8, C3.5).
+export function validasiTambahBahan(
+  namaMentah: string,
+  jumlahSaatIni: number,
+): HasilValidasiTambahBahan {
+  if (jumlahSaatIni >= MAKS_BAHAN_CEK) {
+    return { sah: false, pesan: `Daftar bahan maksimal ${MAKS_BAHAN_CEK} bahan.` };
+  }
+  if (!namaMentah.trim()) {
+    return { sah: false, pesan: "Ketik nama bahan dulu." };
+  }
+  const cek = NamaBahan.safeParse(namaMentah);
+  if (!cek.success) {
+    return {
+      sah: false,
+      pesan: "Nama bahan hanya boleh huruf, angka, dan spasi, paling panjang 40 huruf.",
+    };
+  }
+  return { sah: true, nama: cek.data };
+}
+
+export function ringkasanAlatResep(daftarAlat: readonly Alat[]): string {
+  if (daftarAlat.length === 0) return "Tanpa alat khusus";
+  return daftarAlat.map((kode) => LABEL_ALAT_PENDEK[kode]).join(", ");
+}
+
+// Status bahan di kartu Layar 3 (PRD C3.7).
+export function ringkasanStatusBahan(resep: Pick<ResepTampil, "pengganti">): string {
+  if (resep.pengganti.length === 0) return "Semua bahan ada";
+  const kurang = resep.pengganti.map((p) => p.menggantikan).join(", ");
+  return `Kurang ${kurang}, pakai pengganti`;
+}
+
+// Label bahan hampir busuk terpakai di Layar 3 dan 4 (PRD C3.7).
+export function teksHampirBusuk(resep: Pick<ResepTampil, "hampir_busuk_terpakai">): string | null {
+  if (resep.hampir_busuk_terpakai.length === 0) return null;
+  return `Pakai ${resep.hampir_busuk_terpakai.join(", ")} yang hampir busuk`;
+}
+
+// Hasil cek pantangan di Layar 4 (PRD C3.8).
+export function teksHasilCekPantangan(pantanganDicek: readonly Pantangan[]): string {
+  if (pantanganDicek.length === 0) return "Profil tanpa pantangan";
+  const label = pantanganDicek.map((kode) => LABEL_PANTANGAN_PENDEK[kode]).join(", ");
+  return `Lolos cek pantangan: ${label}`;
+}
+
+// Mengubah catatan penolakan pemeriksa (B4) menjadi kalimat singkat di Layar 3 (PRD C3.7).
+export function teksDitolak(ditolak: JawabanRacik["ditolak"]): string[] {
+  return ditolak.map(({ alasan, jumlah }) => {
+    const bersih = alasan.trim();
+    if (bersih.toLowerCase().startsWith("alat:")) {
+      const namaAlat = bersih.slice(5).trim().toLowerCase();
+      return `${jumlah} resep tidak ditampilkan karena memakai ${namaAlat}`;
+    }
+    return `${jumlah} resep tidak ditampilkan karena ${bersih}`;
+  });
+}
+
+export function formatTanggalRiwayat(iso: string): string {
+  const tanggal = new Date(iso);
+  if (Number.isNaN(tanggal.getTime())) return iso;
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(tanggal);
+}

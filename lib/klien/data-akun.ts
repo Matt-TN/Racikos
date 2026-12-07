@@ -162,3 +162,32 @@ export async function tambahRiwayat(
 
   return { status: "tersimpan" };
 }
+
+export type KlienHapusData = {
+  auth: {
+    getUser: () => PromiseLike<{ data: { user: { id: string } | null }; error: GalatSupabase }>;
+  };
+  from: (tabel: string) => {
+    delete: () => {
+      eq: (kolom: string, nilai: string) => PromiseLike<{ error: GalatSupabase }>;
+    };
+  };
+};
+
+// Menghapus semua baris milik pengguna di riwayat, sesi_racik, dan profil (PRD C3.10).
+// Akun autentikasi sendiri tetap ada dan hanya dihapus tim atas permintaan (PRD A5).
+export async function hapusDataSaya(klien?: KlienHapusData): Promise<void> {
+  const supabase = klien ?? (buatKlienBrowser() as unknown as KlienHapusData);
+  const { data, error: galatUser } = await supabase.auth.getUser();
+  if (galatUser || !data.user) {
+    throw new Error("Sesi masukmu sudah habis. Masuk lagi untuk menghapus data.");
+  }
+
+  const userId = data.user.id;
+  for (const tabel of ["riwayat", "sesi_racik", "profil"] as const) {
+    const { error } = await supabase.from(tabel).delete().eq("user_id", userId);
+    if (error) {
+      throw new Error("Gagal menghapus data. Cek koneksimu lalu coba lagi.");
+    }
+  }
+}

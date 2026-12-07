@@ -12,6 +12,7 @@ import {
   buatSesiKosong,
   buatTokoSesiRacik,
   jumlahBelumYakin,
+  perluSesiBaru,
   reducerSesiRacik,
   simpanSesiKeStorage,
   useSesiRacik,
@@ -178,6 +179,24 @@ describe("lib/klien/sesi-racik", () => {
     toko2.resetTotal();
     expect(toko2.ambilSnapshot().sesiId).not.toBe(sesiSebelumReset);
     expect(toko2.ambilSnapshot().bahanCek).toEqual([]);
+  });
+
+  it("membuang sesi pengguna lain di tab yang sama, tetapi mempertahankan sesi pengguna yang sama", () => {
+    const storage = buatStoragePalsu();
+    buatTokoSesiRacik(storage, "pengguna-a").kirim({ tipe: "TAMBAH_BAHAN", nama: "tempe" });
+
+    expect(buatTokoSesiRacik(storage, "pengguna-a").ambilSnapshot().bahanCek).toHaveLength(1);
+    expect(buatTokoSesiRacik(storage, "pengguna-b").ambilSnapshot().bahanCek).toEqual([]);
+    expect(storage.isi.get(KUNCI_SESSION_STORAGE)).not.toContain("tempe");
+  });
+
+  it("memulai sesi baru dari Layar 1 setelah resep tampil atau dibuka, juga setelah profil disimpan", () => {
+    const sesi = buatSesiKosong();
+    const tampil = reducerSesiRacik(sesi, { tipe: "SET_HASIL_RACIK", hasil: JawabanRacik.parse(contohRacik) });
+    const dibuka = reducerSesiRacik(tampil, { tipe: "PASTIKAN_ID_RIWAYAT", nomorResep: 1 });
+    const profilDisimpan = reducerSesiRacik(dibuka, { tipe: "SET_HASIL_RACIK", hasil: null });
+
+    expect([sesi, tampil, dibuka, profilDisimpan].map(perluSesiBaru)).toEqual([false, true, true, true]);
   });
 
   it("merender ProviderSesiRacik dan menyediakan context ke komponen anak", () => {

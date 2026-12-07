@@ -35,7 +35,7 @@ create table sesi_racik (
   cari_menu_pada timestamptz,
   resep_tampil_pada timestamptz,
   resep_tampil smallint,
-  ditolak jsonb,                                       -- salinan JawabanRacik.ditolak
+  ditolak jsonb,                                       -- JawabanRacik.ditolak tanpa nama bahan (C5)
   percobaan smallint,
   ms_kenali integer,
   ms_racik integer,
