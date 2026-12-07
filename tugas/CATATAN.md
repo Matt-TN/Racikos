@@ -208,3 +208,38 @@ GEMINI_MODEL_CADANGAN=gemini-3.5-flash-lite
   - Uji foto memakai foto asli, sedangkan aplikasi mengecilkannya dulu, jadi hasilnya bisa sedikit berbeda. Foto HEIC dari iPhone dilewati; ubah ke JPEG dulu.
 - File yang diubah: lihat commit `38f0ba2` (M2 bagian 2) dan `e664cbd` (M3), lalu `tugas/CATATAN.md`. Daftar file di PRD B2 belum memuat `lib/gemini.ts`, `lib/balasan-api.ts`, `lib/inti/kenali-bahan.ts`, dan `lib/inti/racik-resep.ts`.
 - Untuk agen berikutnya: jangan memanggil Gemini sungguhan sebelum Matthew mengizinkan. Kalau panggilan pertama terlalu lambat, turunkan `thinkingConfig.thinkingLevel` ke "low" di `lib/gemini.ts`; "minimal" ditolak oleh 3.8 Flash.
+
+## 2026-12-07, Claude Code, uji Gemini sungguhan, 18+, dan region Singapura
+
+- Dibuat dari jawaban Matthew (PRD diubah lebih dulu: B2, B3.4, C3.2, D6 nomor 4):
+  - Daftar wajib mencentang "Saya berumur 18 tahun ke atas". Dicoba di browser: tanpa salah satu centang, pendaftaran tidak terkirim.
+  - Kalau AI gagal, kuota habis, atau batas 80 detik tercapai saat membuat ulang, resep yang lolos tetap dikirim. Kalau belum ada yang lolos, galatnya yang dikirim.
+  - `vercel.json`: fungsi berjalan di `sin1`. Dicek di https://racikos.vercel.app: `/api/status` menjawab versi `b4ff19f` dari `sin1` (sebelumnya `iad1`), dan kedua endpoint AI menolak tanpa sesi.
+- Uji Gemini sungguhan, 14 dari 15 panggilan terpakai:
+
+| Uji | Model utama | Waktu | Dijawab oleh | Hasil |
+|---|---|---|---|---|
+| `uji-foto`, bawang putih | 3.8 Flash | 6,4 detik | 3.5 Flash-Lite (utama 503, "high demand") | benar |
+| `uji-foto`, telur | 3.8 Flash | 47 detik | 3.5 Flash-Lite (utama tidak menjawab) | "telur ayam" |
+| `/api/kenali-bahan`, 2 foto | 3.8 Flash | 46,6 detik | 3.5 Flash-Lite (utama tidak menjawab) | keduanya benar |
+| `/api/racik-resep` | 3.8 Flash | 80,0 detik | 3.5 Flash-Lite (utama tidak menjawab 2 kali) | 2 resep, 1 ditolak (alat: Panci), percobaan 2 |
+| `uji-foto`, telur, thinking "low" | 3.8 Flash | 46 detik | 3.5 Flash-Lite (utama tidak menjawab) | "telur" |
+| `/api/kenali-bahan`, 2 foto | 3.5 Flash-Lite | 2,1 detik | 3.5 Flash-Lite | 200 |
+| `/api/racik-resep` | 3.5 Flash-Lite | 3,4 detik | 3.5 Flash-Lite | 3 resep, 1 ditolak (alat: Panci), percobaan 2 |
+
+- **Temuan utama:** `gemini-3.8-flash` gagal di semua 6 panggilan (satu 503, lima tidak menjawab sampai dibatalkan). Thinking "low" tidak membantu, jadi pengaturan itu tidak disimpan. `gemini-3.5-flash-lite` menjawab semua 8 panggilan dalam 1 sampai 2,4 detik.
+- Diperbaiki: permintaan ulang resep langsung memakai model yang terakhir menjawab, jadi tidak menunggu model utama yang macet dua kali.
+- `skrip/uji-api.ts` (`npm run uji-api -- <foto.jpg>`, server lokal harus jalan) masuk sebagai akun uji A dan memanggil kedua endpoint. Profil uji A dibuat: rice cooker, kompor, teflon, pantangan seafood.
+- Hasil: 155 tes dan build lolos (sebelum tes `lib/klien/` milik Gemini ada). Lint gagal hanya di file Gemini yang belum selesai: `lib/klien/api.ts` baris 91, `prefer-const`. File lain lolos.
+- Belum dicoba: kedua endpoint di Vercel dengan akun sungguhan, dan foto dari HP. Dua foto uji adalah gambar dari internet, jadi ini belum uji 20 foto.
+- Gagal atau diblokir: tidak ada selain model utama di atas.
+
+**Pertanyaan untuk Matthew**
+
+1. Tukar urutan model? Saran saya ya: `GEMINI_MODEL_UTAMA=gemini-3.5-flash-lite` dan `GEMINI_MODEL_CADANGAN=gemini-3.8-flash`, di `.env.local` dan di Vercel, lalu Redeploy. Dengan urutan sekarang, pengguna bisa menunggu sekitar 47 detik untuk foto dan sama lamanya atau lebih untuk resep.
+2. Situsnya publik dan siapa saja bisa mendaftar, padahal tanggal hapus data belum ada (D6 nomor 8). Matikan dulu "Allow new users to sign up" di pengaturan Authentication Supabase sampai tanggalnya ditetapkan?
+3. AI kadang menulis "telur ayam", kadang "telur". Saat menilai uji 20 foto, "telur ayam" dihitung salah kalau jawabannya "telur". Tambahkan alias "telur ayam" menjadi "telur" di B6?
+
+- Belum yakin: macetnya 3.8 Flash bisa hanya sementara. Semua panggilan dilakukan dalam waktu singkat di hari yang sama.
+- File yang diubah: lihat commit `b4ff19f`, lalu `tugas/CATATAN.md`. `lib/klien/`, `tes/klien/`, dan `tugas/m4-logika.md` milik Gemini tidak disentuh.
+- Untuk agen berikutnya: izin panggilan Gemini sungguhan dari Matthew hanya untuk 15 panggilan ini. Minta izin lagi sebelum menjalankan `uji-foto` atau `uji-api`.
