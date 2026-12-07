@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "cek-rls": "node --env-file=.env.local skrip/cek-rls.ts",
-    "uji-foto": "node --env-file-if-exists=.env.local skrip/uji-foto.ts"
+    "uji-foto": "node --env-file-if-exists=.env.local skrip/uji-foto.ts",
+    "uji-api": "node --env-file=.env.local skrip/uji-api.ts"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",

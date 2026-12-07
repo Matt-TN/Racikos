@@ -18,6 +18,7 @@ export function FormulirAkun({ daftar }: { daftar: boolean }) {
     if (!email || !password) return setPesan("Isi email dan kata sandi dulu.");
     if (daftar && password.length < 8) return setPesan(pesanAkun({ code: "weak_password" }));
     if (daftar && !isi.get("setuju")) return setPesan("Baca dan centang pemberitahuan privasi dulu.");
+    if (daftar && !isi.get("umur")) return setPesan("Racikos hanya untuk umur 18 tahun ke atas. Centang konfirmasi umur dulu.");
 
     setPesan("");
     setMemproses(true);
@@ -55,13 +56,20 @@ export function FormulirAkun({ daftar }: { daftar: boolean }) {
         />
       </p>
       {daftar && (
-        <p>
-          <input id="setuju" name="setuju" type="checkbox" />{" "}
-          <label htmlFor="setuju">Saya sudah membaca pemberitahuan privasi</label>{" "}
-          <Link href="/privasi" target="_blank">
-            Baca pemberitahuan privasi
-          </Link>
-        </p>
+        <>
+          <p>
+            <input id="setuju" name="setuju" type="checkbox" />{" "}
+            <label htmlFor="setuju">Saya sudah membaca pemberitahuan privasi</label>{" "}
+            <Link href="/privasi" target="_blank">
+              Baca pemberitahuan privasi
+            </Link>
+          </p>
+          {/* Syarat kuota gratis Gemini (C3.2) */}
+          <p>
+            <input id="umur" name="umur" type="checkbox" />{" "}
+            <label htmlFor="umur">Saya berumur 18 tahun ke atas</label>
+          </p>
+        </>
       )}
       <p role="alert">{pesan}</p>
       <button type="submit" disabled={memproses}>

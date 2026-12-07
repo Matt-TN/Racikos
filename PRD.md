@@ -536,18 +536,24 @@ Karena pengguna bisa menulis ke tabelnya sendiri langsung lewat Supabase, isi ta
 app/api/status/route.ts
 app/api/kenali-bahan/route.ts
 app/api/racik-resep/route.ts
+lib/gemini.ts               # adapter Gemini untuk gerbang AI, hanya di server
+lib/balasan-api.ts          # jawaban galat dan log aman untuk API route
 lib/supabase/               # klien Supabase untuk browser dan server, mengikuti panduan resmi @supabase/ssr
 lib/inti/                   # logika murni: tanpa Next.js dan tanpa Supabase, jadi tes berjalan tanpa internet
   ai.ts                     # gerbang AI: utama → cadangan, validasi Zod, coba ulang
   instruksi.ts              # teks instruksi untuk AI (B7)
+  kenali-bahan.ts           # B3.3
+  racik-resep.ts            # B3.4
   normalisasi.ts            # normalisasi nama dan bersihkanTeks (B4, B8)
   pemeriksa.ts              # B4
   pengurut.ts               # B5
   preferensi.ts             # B5
 data/aturan-bahan.json      # kamus alergen, alias, bahan hewani (B6)
-supabase/0001_awal.sql      # A10
+supabase/                   # 0001_awal.sql dan 0002_hak_akses.sql (A10)
 skrip/uji-foto.ts           # B10.1
 skrip/cek-rls.ts            # B10.2
+skrip/uji-api.ts            # uji kedua endpoint di laptop dengan akun uji A dan Gemini sungguhan
+vercel.json                 # region fungsi: Singapura (sin1)
 tes/                        # Vitest
 ```
 
@@ -590,11 +596,13 @@ Mengembalikan `{ ok: true, versi }` tanpa perlu masuk. Dipakai untuk mengecek se
 3. Baca profil pengguna dan 30 riwayat terbarunya dari Supabase dengan klien server yang memakai sesi pengguna, jadi RLS tetap berlaku. Kalau profil belum ada atau tidak lolos skema `Profil`, kembalikan `INPUT_TIDAK_VALID` dengan pesan "Isi profil dulu." Teks riwayat dibersihkan (B8) lalu diubah menjadi `RiwayatRingkas`; baris yang tidak lolos skema dilewati.
 4. Minta 3 resep dari AI (instruksi di B7). Skema untuk AI membatasi `alat` ke alat di profil.
 5. Periksa setiap resep (B4). Resep yang gagal dibuang, alasannya dicatat.
-6. Kalau yang lolos kurang dari 3, minta AI membuat sebanyak yang kurang, dengan daftar pelanggaran tadi sebagai catatan. Paling banyak 2 kali (total `percobaan` paling banyak 3).
-7. Urutkan yang lolos (B5), lalu kembalikan `JawabanRacik`. Kalau tidak ada yang lolos, kembalikan `resep: []` dengan `ditolak` terisi (bukan galat).
+6. Kalau yang lolos kurang dari 3, minta AI membuat sebanyak yang kurang, dengan daftar pelanggaran tadi sebagai catatan. Paling banyak 2 kali (total `percobaan` paling banyak 3). Permintaan ulang langsung memakai model yang terakhir menjawab, supaya tidak menunggu model utama yang macet sekali lagi.
+7. Urutkan yang lolos (B5), lalu kembalikan `JawabanRacik`. Kalau semua percobaan selesai dan tidak ada yang lolos, kembalikan `resep: []` dengan `ditolak` terisi (bukan galat).
 8. Field tambahan di `ResepTampil` (`skor`, `mirip_minggu_ini`, `hampir_busuk_terpakai`, `pengganti`, `pantangan_dicek`) dihitung server, supaya halaman hanya menampilkan.
 
-**Batas waktu 80 detik** untuk seluruh permintaan, dihitung sejak permintaan diterima, supaya jawaban sampai sebelum batas tunggu halaman (C3.6). Saat batas tercapai, panggilan AI yang masih berjalan dibatalkan dan resep yang sudah lolos dikembalikan, walau kurang dari 3. Kalau AI belum sempat menjawab sekali pun, kembalikan `AI_GAGAL`. Dibangun dan dites di M3 (Matthew, 7 Desember 2026).
+**Batas waktu 80 detik** untuk seluruh permintaan, dihitung sejak permintaan diterima, supaya jawaban sampai sebelum batas tunggu halaman (C3.6). Saat batas tercapai, panggilan AI yang masih berjalan dibatalkan dan resep yang sudah lolos dikembalikan, walau kurang dari 3. (Matthew, 7 Desember 2026).
+
+**AI gagal saat membuat ulang.** Kalau kuota habis, AI gagal, atau batas 80 detik tercapai di percobaan 2 atau 3, resep yang sudah lolos tetap dikembalikan. Kalau belum ada yang lolos, kembalikan galatnya (`KUOTA_HABIS` atau `AI_GAGAL`), bukan daftar kosong (Matthew, 7 Desember 2026).
 
 Satu sesi memakai paling banyak 4 panggilan AI: 1 pengenalan bahan, 1 pembuat resep, dan paling banyak 2 kali buat ulang. API tidak menulis apa pun ke database; riwayat dan catatan uji ditulis halaman (C3.8, C5).
 
@@ -803,6 +811,7 @@ Selesai kalau: dari membuka link sampai profil awal tidak lebih dari dua ketukan
 
 - Satu halaman `/masuk` dengan dua pilihan, Masuk dan Daftar. Isinya email dan kata sandi (minimal 8 karakter).
 - Daftar wajib mencentang "Saya sudah membaca pemberitahuan privasi", dengan tautan ke `/privasi`. Waktu persetujuan disimpan di metadata akun saat mendaftar (`setuju_privasi_pada`).
+- Daftar juga wajib mencentang "Saya berumur 18 tahun ke atas", karena syarat kuota gratis Gemini. Hanya orang berumur 18 tahun ke atas yang menguji atau mencoba demo (Matthew, 7 Desember 2026).
 - Konfirmasi email dimatikan (A10), jadi setelah Daftar pengguna langsung masuk dan dibawa ke Profil awal. Setelah Masuk, pengguna dibawa ke Racik, atau ke Profil awal kalau profilnya belum ada.
 - Pesan galat dalam bahasa Indonesia: email atau kata sandi salah, email sudah terdaftar, kata sandi terlalu pendek, tidak ada internet. Setelah pendaftaran baru ditutup (D4), Daftar menampilkan "Pendaftaran sedang ditutup. Hubungi tim Racikos." dan Masuk tetap jalan.
 - Tidak ada "lupa kata sandi" otomatis (A5). Halaman masuk menulis: "Lupa kata sandi? Hubungi tim Racikos."
@@ -814,7 +823,7 @@ Selesai kalau: dari membuka link sampai profil awal tidak lebih dari dua ketukan
 - Foto dikirim ke server Racikos lalu ke Gemini milik Google untuk mengenali bahan. Racikos tidak menyimpan foto.
 - Pada kuota gratis, Google boleh memakai data ini untuk mengembangkan produknya, dan peninjau manusia bisa membacanya. Potret bahan saja, jangan isi kamar atau wajah.
 
-Selesai kalau: tidak bisa mendaftar tanpa persetujuan; setelah browser ditutup dan dibuka lagi, pengguna masih masuk; masuk dengan akun yang sama di HP lain menampilkan profil dan riwayat yang sama.
+Selesai kalau: tidak bisa mendaftar tanpa persetujuan dan konfirmasi umur; setelah browser ditutup dan dibuka lagi, pengguna masih masuk; masuk dengan akun yang sama di HP lain menampilkan profil dan riwayat yang sama.
 
 ### C3.3 Profil (profil awal dan tab Profil)
 
@@ -1143,7 +1152,7 @@ Jangan diputuskan sendiri saat membangun. Tanyakan ke Matthew atau kelompok.
 1. Tanggal sesi 12 dan batas pengumpulan, untuk menyusun jadwal D1.
 2. Daftar tetap alat, pantangan, dan bahan dasar di A9.
 3. Isi akhir kamus alergen, setelah dicek dengan komposisi produk dan teks Perbadan Nomor 1 Tahun 2023.
-4. Model Gemini utama dan cadangan, dipilih saat M2.
+4. Model Gemini: `gemini-3.8-flash` utama dan `gemini-3.5-flash-lite` cadangan (Matthew, 7 Desember 2026). Ditinjau lagi setelah uji 20 foto.
 5. Target angka untuk keempat ukuran di A3, sebelum M5.
 6. Arah visual, dipilih Matthew dari kandidat impeccable di M4, setelah gambar taste baru masuk.
 7. Akun penguji: daftar sendiri lewat halaman Daftar (bawaan PRD ini), atau dibuatkan kelompok lalu email dan kata sandinya diberikan ke penguji.

@@ -101,6 +101,15 @@ describe("racikResep (PRD B3.4)", () => {
     });
   });
 
+  it("permintaan ulang langsung memakai model cadangan kalau model itu yang menjawab", async () => {
+    const ai = aiPalsu()
+      .mockRejectedValueOnce(Object.assign(new Error("sibuk"), { status: 503 }))
+      .mockResolvedValueOnce(jawab(resep("A"), resep("B"), pakaiMicrowave))
+      .mockResolvedValueOnce(jawab(resep("C")));
+    expect((await racik(ai)).model_dipakai).toBe("cadangan");
+    expect(ai.mock.calls.map(([masukan]) => masukan.model)).toEqual(["utama", "cadangan", "cadangan"]);
+  });
+
   it("alat di luar profil di field alat ditolak pemeriksa, bukan dianggap jawaban rusak", async () => {
     const ai = aiPalsu()
       .mockResolvedValueOnce(jawab(resep("A"), resep("B"), resep("X", { alat: ["air_fryer"] })))
@@ -149,6 +158,12 @@ describe("racikResep (PRD B3.4)", () => {
 
     const ai = aiPalsu().mockResolvedValueOnce(jawab(resep("A"), pakaiMicrowave)).mockRejectedValue(kuota);
     expect(await racik(ai)).toMatchObject({ resep: [{ nama_menu: "A" }], percobaan: 2, model_dipakai: "utama" });
+  });
+
+  it("kuota habis di permintaan ulang dan belum ada yang lolos: galat, bukan daftar kosong", async () => {
+    const kuota = Object.assign(new Error("kuota"), { status: 429 });
+    const ai = aiPalsu().mockResolvedValueOnce(jawab(pakaiMicrowave)).mockRejectedValue(kuota);
+    await expect(racik(ai)).rejects.toMatchObject({ kode: "KUOTA_HABIS" });
   });
 });
 

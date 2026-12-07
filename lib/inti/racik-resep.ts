@@ -1,7 +1,7 @@
 // Pembuat resep (PRD B3.4 langkah 3 sampai 7): minta ke AI, periksa dengan aturan pasti, minta ulang yang kurang, urutkan.
 import { z } from "zod";
 import { Alat, ResepAI, RiwayatRingkas, type JawabanRacik } from "../kontrak";
-import { GalatAI, panggilAI, type HasilAI, type PemanggilModel } from "./ai";
+import { panggilAI, type HasilAI, type PemanggilModel } from "./ai";
 import { buatInstruksiRacik } from "./instruksi";
 import { bersihkanTeks, type AturanBahan } from "./normalisasi";
 import { periksaResep, type KonteksRacik } from "./pemeriksa";
@@ -58,15 +58,16 @@ export async function racikResep(opsi: OpsiRacikResep): Promise<JawabanRacik> {
   const lolos: ResepAI[] = [];
   const ditolak = new Map<string, number>(); // alasan → jumlah resep dengan alasan itu
   const model = new Set<string>();
+  let modelUtama = opsi.modelUtama;
   let percobaan = 0;
 
-  while (lolos.length < JUMLAH_RESEP && percobaan < MAKS_PERCOBAAN && !signal.aborted) {
+  while (lolos.length < JUMLAH_RESEP && percobaan < MAKS_PERCOBAAN) {
     percobaan++;
     const jumlah = JUMLAH_RESEP - lolos.length;
     let hasil: HasilAI<{ resep: ResepAI[] }>;
     try {
       hasil = await panggilAI({
-        modelUtama: opsi.modelUtama,
+        modelUtama,
         modelCadangan: opsi.modelCadangan,
         instruksi: buatInstruksiRacik(jumlah, konteks),
         isi: {
@@ -80,21 +81,19 @@ export async function racikResep(opsi: OpsiRacikResep): Promise<JawabanRacik> {
         signal,
       });
     } catch (galat) {
-      // Belum ada jawaban sama sekali: galat. Kalau yang gagal permintaan ulang, resep yang sudah lolos tetap dikirim.
-      if (percobaan === 1) throw galat;
+      // Kuota habis, AI gagal, atau batas waktu tercapai: kirim resep yang sudah lolos, atau galatnya kalau belum ada
+      if (lolos.length === 0) throw galat;
       break;
     }
 
     model.add(hasil.model_dipakai);
+    modelUtama = hasil.model_dipakai; // jangan menunggu 45 detik lagi kalau model utama macet
     for (const resep of hasil.data.resep) {
       const alasan = new Set(periksaResep(resep, konteks, aturan));
       if (alasan.size === 0) lolos.push(resep);
       for (const teks of alasan) ditolak.set(teks, (ditolak.get(teks) ?? 0) + 1);
     }
   }
-
-  // Batas waktu bisa habis sebelum permintaan AI pertama, misalnya karena Supabase lambat
-  if (percobaan === 0) throw new GalatAI("AI_GAGAL");
 
   return {
     resep: urutkanResep(lolos, konteks, riwayat, aturan.alias, sekarang),
