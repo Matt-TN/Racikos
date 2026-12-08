@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import aturan from "../../data/aturan-bahan.json";
 import type { MasukanPanggilModel } from "../../lib/inti/ai";
+import type { PenilaiMenu } from "../../lib/inti/nilai-menu";
 import { racikResep, ringkasRiwayat } from "../../lib/inti/racik-resep";
 import { Alat, JawabanRacik, type ResepAI, type RiwayatRingkas } from "../../lib/kontrak";
 
@@ -27,6 +28,7 @@ const racik = (
   panggilModel: ReturnType<typeof aiPalsu>,
   signal = new AbortController().signal,
   riwayat: RiwayatRingkas[] = [],
+  nilaiMenu?: PenilaiMenu,
 ) =>
   racikResep({
     konteks: {
@@ -43,6 +45,7 @@ const racik = (
     modelUtama: "utama",
     modelCadangan: "cadangan",
     panggilModel,
+    nilaiMenu,
     signal,
     sekarang,
   });
@@ -135,6 +138,15 @@ describe("racikResep (PRD B3.4)", () => {
     const hasil = await racik(ai);
     expect(hasil.resep.map((r) => r.nama_menu)).toEqual(["A"]);
     expect(hasil).toMatchObject({ ditolak: [], percobaan: 2 });
+  });
+
+  it("menu yang dibuang penilai diganti, dan namanya dihindari di permintaan ulang", async () => {
+    const ai = aiPalsu()
+      .mockResolvedValueOnce(jawab(resep("A"), resep("Aneh"), resep("B")))
+      .mockResolvedValueOnce(jawab(resep("C")));
+    const hasil = await racik(ai, undefined, [], async (daftar) => daftar.filter((r) => r.nama_menu !== "Aneh"));
+    expect(hasil.resep.map((r) => r.nama_menu)).toEqual(["A", "B", "C"]);
+    expect(ai.mock.calls[1][0].isi).toMatchObject({ menu_dihindari: ["A", "B", "Aneh"] });
   });
 
   it("berhenti setelah 3 percobaan dan mengembalikan daftar kosong, bukan galat", async () => {

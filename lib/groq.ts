@@ -9,8 +9,8 @@ export function bacaKonfigGroq(env: Record<string, string | undefined> = process
   if (!apiKey) throw new Error("GROQ_API_KEY belum diatur di variabel lingkungan.");
   return {
     apiKey,
-    modelUtama: env.GROQ_MODEL_UTAMA?.trim() || "openai/gpt-oss-20b",
-    modelCadangan: env.GROQ_MODEL_CADANGAN?.trim() || "openai/gpt-oss-120b",
+    modelUtama: env.GROQ_MODEL_UTAMA?.trim() || "openai/gpt-oss-120b",
+    modelCadangan: env.GROQ_MODEL_CADANGAN?.trim() || "openai/gpt-oss-20b",
   };
 }
 

@@ -7,9 +7,12 @@ export const PANTANGAN = ["telur", "ikan", "seafood", "kacang_tanah", "kacang_la
 export const JENIS_MASAKAN = ["tumis", "goreng", "rebus", "kukus", "panggang",
   "sup", "nasi", "mi", "lainnya"] as const;
 
+export const SELERA = ["indonesia", "jepang", "korea", "chinese", "italia", "barat"] as const;
+
 export const Alat = z.enum(ALAT);
 export const Pantangan = z.enum(PANTANGAN);
 export const JenisMasakan = z.enum(JENIS_MASAKAN);
+export const Selera = z.enum(SELERA);
 
 // Teks yang diketik pengguna: huruf, angka, spasi, dan tanda ' ( ) , . / - saja (B8)
 export const POLA_TEKS_AMAN = /^[\p{L}\p{N} '(),.\/-]+$/u;
@@ -49,6 +52,7 @@ export const BahanFinal = z.object({
 export const PermintaanRacik = z.object({
   bahan: z.array(BahanFinal).min(1).max(40),
   bahan_dasar: z.array(NamaBahan).max(12),    // yang tercentang di Layar 2
+  selera: Selera.optional(),                  // pilihan masakan di Layar 2; kosong = bebas
 });
 
 // Dibuat API dari tabel riwayat (30 terbaru), untuk rotasi dan preferensi; tidak dikirim halaman
@@ -104,6 +108,7 @@ export const Galat = z.object({
 export type Alat = z.infer<typeof Alat>;
 export type Pantangan = z.infer<typeof Pantangan>;
 export type JenisMasakan = z.infer<typeof JenisMasakan>;
+export type Selera = z.infer<typeof Selera>;
 export type NamaBahan = z.infer<typeof NamaBahan>;
 export type Profil = z.infer<typeof Profil>;
 export type PermintaanKenali = z.infer<typeof PermintaanKenali>;

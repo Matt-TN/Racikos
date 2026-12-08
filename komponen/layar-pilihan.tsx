@@ -163,8 +163,8 @@ export function TampilanLayarPilihan({
       {jumlahResep === 0 ? (
         <section className={gaya.kartuStatus}>
           <p className={gaya.pesanRedup}>
-            Belum ada menu yang cocok dari bahan ini. Coba tambah bahan lain atau cek lagi alat
-            masak di profilmu.
+            Belum ada menu yang cocok dari bahan ini. Coba tambah bahan lain, ganti pilihan
+            masakan, atau cek alat masak di profilmu.
           </p>
           <div className={gaya.tumpukAksi}>
             <Link href="/racik/cek" className={`${gaya.tombolUtama} ${gaya.penuh}`}>

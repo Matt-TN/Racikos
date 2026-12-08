@@ -8,6 +8,7 @@ import {
   type JawabanRacik,
   type Pantangan,
   type ResepTampil,
+  type Selera,
 } from "../kontrak";
 import type { ItemBahanCek } from "./sesi-racik";
 
@@ -68,6 +69,15 @@ export const DAFTAR_PANTANGAN: ReadonlyArray<{ kode: Pantangan; label: string }>
     label: LABEL_PANTANGAN[kode],
   }),
 );
+
+export const LABEL_SELERA: Record<Selera, string> = {
+  indonesia: "Indonesia",
+  jepang: "Jepang",
+  korea: "Korea",
+  chinese: "Chinese",
+  italia: "Italia",
+  barat: "Barat",
+};
 
 export const LABEL_RATING: ReadonlyArray<{ nilai: number; teks: string }> = [
   { nilai: 1, teks: "1 (Kurang cocok)" },

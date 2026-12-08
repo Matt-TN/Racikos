@@ -46,6 +46,7 @@ export function useLayarPilihan() {
       {
         bahan: bahanFinal,
         bahan_dasar: sesi.bahanDasarDipakai,
+        selera: sesi.selera,
       },
       { signal: controller.signal },
     )
@@ -82,6 +83,7 @@ export function useLayarPilihan() {
     percobaanUlang,
     bahanFinal,
     sesi.bahanDasarDipakai,
+    sesi.selera,
     sesi.sesiId,
     setHasilRacik,
     router,

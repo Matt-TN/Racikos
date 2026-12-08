@@ -21,8 +21,8 @@ describe("adapter Groq", () => {
     expect(() => bacaKonfigGroq({})).toThrow(/GROQ_API_KEY/);
     expect(bacaKonfigGroq({ GROQ_API_KEY: " k " })).toEqual({
       apiKey: "k",
-      modelUtama: "openai/gpt-oss-20b",
-      modelCadangan: "openai/gpt-oss-120b",
+      modelUtama: "openai/gpt-oss-120b",
+      modelCadangan: "openai/gpt-oss-20b",
     });
   });
 

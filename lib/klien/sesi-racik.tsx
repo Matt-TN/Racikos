@@ -8,6 +8,7 @@ import {
   BahanDikenali,
   JawabanRacik,
   NamaBahan,
+  Selera,
   type BahanFinal,
 } from "../kontrak";
 
@@ -45,6 +46,7 @@ export const SkemaStatusSesiRacik = z.object({
   bahanDitambah: z.number().int().min(0),
   tandaBusukDiubah: z.number().int().min(0),
   bahanDasarDipakai: z.array(NamaBahan),
+  selera: Selera.optional(), // kosong = bebas
   hasilRacik: JawabanRacik.nullable(),
   riwayatIdPerResep: z.record(z.string(), z.string()),
   sudahCatatDipilih: z.boolean(),
@@ -102,6 +104,7 @@ function salinTanpaFoto(sesi: StatusSesiRacik): StatusSesiRacik {
     bahanDitambah: sesi.bahanDitambah,
     tandaBusukDiubah: sesi.tandaBusukDiubah,
     bahanDasarDipakai: [...sesi.bahanDasarDipakai],
+    ...(sesi.selera ? { selera: sesi.selera } : {}),
     hasilRacik: sesi.hasilRacik,
     riwayatIdPerResep: { ...sesi.riwayatIdPerResep },
     sudahCatatDipilih: sesi.sudahCatatDipilih,
@@ -163,6 +166,7 @@ export type AksiSesiRacik =
   | { tipe: "TAMBAH_BAHAN"; nama: string; hampirBusuk?: boolean; id?: string }
   | { tipe: "HAPUS_BAHAN"; id: string }
   | { tipe: "ATUR_BAHAN_DASAR"; bahanDasar: string[] }
+  | { tipe: "ATUR_SELERA"; selera?: Selera }
   | { tipe: "SET_HASIL_RACIK"; hasil: JawabanRacik | null }
   | { tipe: "PASTIKAN_ID_RIWAYAT"; nomorResep: number; riwayatId?: string };
 
@@ -273,6 +277,9 @@ export function reducerSesiRacik(state: StatusSesiRacik, aksi: AksiSesiRacik): S
       });
       return { ...state, bahanDasarDipakai: sah };
     }
+
+    case "ATUR_SELERA":
+      return { ...state, selera: aksi.selera };
 
     case "SET_HASIL_RACIK":
       return {
@@ -402,6 +409,7 @@ export type NilaiContextSesiRacik = {
   tambahBahan: (nama: string, hampirBusuk?: boolean) => void;
   hapusBahan: (id: string) => void;
   aturBahanDasar: (bahanDasar: string[]) => void;
+  aturSelera: (selera?: Selera) => void;
   setHasilRacik: (hasil: JawabanRacik | null) => void;
   pastikanIdRiwayat: (nomorResep: number) => string;
   resetSesi: () => void;
@@ -450,6 +458,9 @@ export function ProviderSesiRacik({
       },
       aturBahanDasar(bahanDasar) {
         toko.kirim({ tipe: "ATUR_BAHAN_DASAR", bahanDasar });
+      },
+      aturSelera(selera) {
+        toko.kirim({ tipe: "ATUR_SELERA", selera });
       },
       setHasilRacik(hasil) {
         toko.kirim({ tipe: "SET_HASIL_RACIK", hasil });

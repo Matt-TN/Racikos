@@ -200,7 +200,7 @@ Next.js di Vercel: API route (TypeScript)
 | Tampilan | CSS Modules dan variabel CSS dari `DESIGN.md`; font OFL lewat `next/font/google`; ikon garis `lucide-react` | Tanpa library CSS tambahan, jadi lebih sedikit file native yang bisa diblokir Smart App Control di laptop Matthew (D4) |
 | Kamera dan galeri | `<input type="file" accept="image/*">`, ditambah `capture="environment"` untuk kamera; foto diperkecil dengan canvas di browser | Fitur bawaan browser yang jalan di Chrome Android dan Safari iPhone tanpa library tambahan |
 | Akun dan database | Supabase Free: Auth (email dan kata sandi) dan Postgres dengan Row Level Security; `@supabase/supabase-js` dan `@supabase/ssr` | Riwayat ikut akun, jadi tidak hilang saat ganti HP, dan data uji semua penguji terkumpul di satu tabel |
-| AI | Foto: Gemini API kuota gratis. Resep: `openai/gpt-oss-20b` di Groq (B3.2). Gemini memakai SDK `@google/genai`; model kedua sebagai cadangan | Model yang sudah jadi, bisa membaca foto dan menjawab dalam format JSON tetap; batas kuota dihitung per model, jadi cadangan cukup ganti model |
+| AI | Foto: Gemini API kuota gratis. Resep: `openai/gpt-oss-120b` di Groq (B3.2). Gemini memakai SDK `@google/genai`; model kedua sebagai cadangan | Model yang sudah jadi, bisa membaca foto dan menjawab dalam format JSON tetap; batas kuota dihitung per model, jadi cadangan cukup ganti model |
 | Kontrak data | `lib/kontrak.ts`: skema Zod dan tipe TypeScript | Halaman dan API memakai definisi yang sama tanpa paket terpisah |
 | Tes | Vitest | Aturan pemeriksa, pengurut, preferensi, dan filter teks wajib dites |
 | Hosting | Vercel Hobby | Gratis; batas sekitar 4,5 MB per kiriman dan 300 detik per panggilan (cek saat M0) |
@@ -297,9 +297,12 @@ export const PANTANGAN = ["telur", "ikan", "seafood", "kacang_tanah", "kacang_la
 export const JENIS_MASAKAN = ["tumis", "goreng", "rebus", "kukus", "panggang",
   "sup", "nasi", "mi", "lainnya"] as const;
 
+export const SELERA = ["indonesia", "jepang", "korea", "chinese", "italia", "barat"] as const;
+
 export const Alat = z.enum(ALAT);
 export const Pantangan = z.enum(PANTANGAN);
 export const JenisMasakan = z.enum(JENIS_MASAKAN);
+export const Selera = z.enum(SELERA);
 
 // Teks yang diketik pengguna: huruf, angka, spasi, dan tanda ' ( ) , . / - saja (B8)
 export const POLA_TEKS_AMAN = /^[\p{L}\p{N} '(),.\/-]+$/u;
@@ -339,6 +342,7 @@ export const BahanFinal = z.object({
 export const PermintaanRacik = z.object({
   bahan: z.array(BahanFinal).min(1).max(40),
   bahan_dasar: z.array(NamaBahan).max(12),    // yang tercentang di Layar 2
+  selera: Selera.optional(),                  // pilihan masakan di Layar 2; kosong = bebas
 });
 
 // Dibuat API dari tabel riwayat (30 terbaru), untuk rotasi dan preferensi; tidak dikirim halaman
@@ -580,7 +584,7 @@ Mengembalikan `{ ok: true, versi }` tanpa perlu masuk. Dipakai untuk mengecek se
 - Memanggil Gemini dengan `responseMimeType: "application/json"` dan skema JSON yang dibuat dari skema Zod (`z.toJSONSchema`). Nama parameter skema di SDK pernah berubah (`responseSchema` dan `responseJsonSchema`), jadi cek dokumentasi resmi Gemini saat membangun. Skema tidak diulang di teks instruksi, sesuai saran Google.
 - Jawaban AI selalu divalidasi dengan Zod. Kalau rusak, coba ulang sekali dengan model yang sama.
 - Kalau model utama memberi 429, 5xx, atau tidak menjawab dalam 45 detik, pakai model cadangan sekali. Batas 45 detik dihitung per model, termasuk coba ulangnya, jadi satu permintaan ke gerbang paling lama 90 detik. Koneksi yang putus dihitung sebagai tidak menjawab. Kalau keduanya gagal, kembalikan `KUOTA_HABIS` atau `AI_GAGAL`.
-- **Resep memakai Groq (Matthew, 8 Desember 2026):** `openai/gpt-oss-20b`, cadangan `openai/gpt-oss-120b`, dengan `GROQ_API_KEY`. Gemini hanya untuk foto, karena menu dari Gemini kadang tidak masuk akal (contoh: cone es krim ditambah gula). Nama model Groq punya nilai bawaan di `lib/groq.ts`.
+- **Resep memakai Groq (Matthew, 8 Desember 2026):** `openai/gpt-oss-120b`, cadangan `openai/gpt-oss-20b`, dengan `GROQ_API_KEY`. Gemini membaca foto dan menilai resep yang jadi (`lib/inti/nilai-menu.ts`): setiap resep diberi skor 1 sampai 5, dan yang di bawah 4 dibuang. Penilaian dibatasi 8 detik; kalau gagal, resep tetap ditampilkan. Gemini tidak lagi menulis resep, karena menu dari Gemini kadang tidak masuk akal (contoh: cone es krim ditambah gula). Nama model Groq punya nilai bawaan di `lib/groq.ts`.
 - Nama model Gemini diambil dari variabel lingkungan, tidak ditulis di kode. Model dipilih saat M2 dari daftar kuota gratis di Google AI Studio; syaratnya bisa membaca foto dan menjawab JSON terstruktur.
 - OpenRouter hanya ditambahkan kalau M2 atau M3 menunjukkan cadangan Gemini tidak cukup. Pakai model `:free` yang bisa membaca gambar.
 - `model_dipakai` di jawaban mengisi nama model yang benar-benar menjawab, supaya laporan bisa menyebutnya.
@@ -608,7 +612,7 @@ Mengembalikan `{ ok: true, versi }` tanpa perlu masuk. Dipakai untuk mengecek se
 
 **AI gagal saat membuat ulang.** Kalau kuota habis, AI gagal, atau batas 80 detik tercapai di percobaan 2 atau 3, resep yang sudah lolos tetap dikembalikan. Kalau belum ada yang lolos, kembalikan galatnya (`KUOTA_HABIS` atau `AI_GAGAL`), bukan daftar kosong (Matthew, 7 Desember 2026).
 
-Satu sesi memakai paling banyak 4 panggilan AI: 1 pengenalan bahan, 1 pembuat resep, dan paling banyak 2 kali buat ulang. API tidak menulis apa pun ke database; riwayat dan catatan uji ditulis halaman (C3.8, C5).
+Satu sesi biasanya memakai paling banyak 7 panggilan AI: 1 pengenalan bahan, 1 sampai 3 pembuat resep, dan 1 penilaian setelah setiap pembuatan. API tidak menulis apa pun ke database; riwayat dan catatan uji ditulis halaman (C3.8, C5).
 
 ## B4. Aturan pasti (E)
 
@@ -857,6 +861,7 @@ Selesai kalau: 1 sampai 5 foto terkirim dari kamera dan galeri di kedua HP, foto
 - Bahan `tampak_hampir_busuk: true` diberi tanda **"hampir busuk?"**. Mahasiswa bisa mengonfirmasi, menghapus tanda, atau menandai bahan lain sendiri, misalnya telur lama.
 - Tambah bahan lewat kolom teks; hapus bahan. Nama yang diketik dicek dengan skema `NamaBahan` dari kontrak; kalau tidak lolos, alasannya tampil di bawah kolom ("Nama bahan hanya boleh huruf, angka, dan spasi, paling panjang 40 huruf").
 - Bahan dasar dari profil tampil tercentang dan bisa dihapus centangnya kalau habis.
+- **"Lagi mau masakan apa?"** (Matthew, 8 Desember 2026): Bebas (bawaan), Indonesia, Jepang, Korea, Chinese, Italia, atau Barat. Bebas boleh menyarankan masakan negara mana pun.
 - Tombol **"Cari menu"** baru aktif kalau semua "Benar?" sudah dijawab dan ada minimal satu bahan selain bahan dasar. Kalau masih mati, tampilkan alasannya ("Cek 2 bahan bertanda Benar? dulu").
 
 Selesai kalau: tombol benar-benar mati selama masih ada "Benar?", dan semua koreksi terkirim ke API.
@@ -1150,7 +1155,7 @@ Tanggal sesi 12 belum diketahui (D6). Kalau waktunya pendek, catatan seminggu di
 | AI salah mengenali bahan | Layar 2 wajib; tanda "Benar?"; tambah bahan manual; uji 20 foto di M2 |
 | Langkah resep salah (halusinasi) | Resep sederhana satu porsi; cek kematangan; label "dibuat AI"; mahasiswa bisa menolak dan memberi rating buruk. Risiko ini tidak hilang sepenuhnya, dan laporan menyatakannya |
 | Alergen lolos | Kamus dengan bahan majemuk; nama menu dan langkah ikut dicek; tes untuk terasi dan saus tiram |
-| Kuota Gemini habis saat uji atau demo | Model cadangan; batas 4 panggilan per sesi; cek kuota pagi sebelum demo; video cadangan |
+| Kuota Gemini habis saat uji atau demo | Model cadangan; batas sekitar 7 panggilan per sesi; cek kuota pagi sebelum demo; video cadangan |
 | Orang luar mendaftar dan menghabiskan kuota (link publik, pendaftaran terbuka, tanpa verifikasi email) | Setelah semua penguji dan akun demo terdaftar, matikan pendaftaran baru di pengaturan Auth Supabase. Dampak terburuknya kuota gratis habis, tanpa biaya. Batas harian per pengguna baru ditambahkan kalau ini benar-benar terjadi |
 | RLS salah sehingga data pengguna lain terbaca | RLS di setiap tabel (A10); skrip cek RLS (B10.2) dijalankan di M0, sebelum M5, dan sebelum demo |
 | Perintah tersembunyi untuk AI lewat nama bahan, tulisan kemasan di foto, atau riwayat yang ditulis langsung ke database | Filter karakter dan batas panjang; data diberikan ke AI sebagai blok JSON; pemeriksa B4 tetap mengecek alat, pantangan, dan kematangan dengan kode (B8) |
@@ -1177,7 +1182,7 @@ Jangan diputuskan sendiri saat membangun. Tanyakan ke Matthew atau kelompok.
 1. Tanggal sesi 12 dan batas pengumpulan, untuk menyusun jadwal D1.
 2. Daftar tetap alat, pantangan, dan bahan dasar di A9.
 3. Isi akhir kamus alergen, setelah dicek dengan komposisi produk dan teks Perbadan Nomor 1 Tahun 2023.
-4. Resep: Groq `openai/gpt-oss-20b`, cadangan `openai/gpt-oss-120b` (Matthew, 8 Desember 2026). Foto, model Gemini: `gemini-3.5-flash-lite` utama dan `gemini-3.8-flash` cadangan (Matthew, 7 Desember 2026). Urutannya ditukar setelah `gemini-3.8-flash` gagal di semua 6 panggilan uji. Ditinjau lagi setelah uji 20 foto.
+4. Resep: Groq `openai/gpt-oss-120b`, cadangan `openai/gpt-oss-20b`, dinilai Gemini (Matthew, 8 Desember 2026). Foto, model Gemini: `gemini-3.5-flash-lite` utama dan `gemini-3.8-flash` cadangan (Matthew, 7 Desember 2026). Urutannya ditukar setelah `gemini-3.8-flash` gagal di semua 6 panggilan uji. Ditinjau lagi setelah uji 20 foto.
 5. Target angka untuk keempat ukuran di A3, sebelum M5.
 6. Arah visual sudah dipilih (C6.3). Yang terbuka: kandidat impeccable mana yang dipakai.
 7. Akun penguji: daftar sendiri lewat halaman Daftar (bawaan PRD ini), atau dibuatkan kelompok lalu email dan kata sandinya diberikan ke penguji.
@@ -1205,7 +1210,7 @@ Tugas akhir mengumpulkan laporan akhir (PDF) dan presentasi (PDF), ditambah demo
 | 3. Empathy | 11 wawancara anak kos, kuesioner 16 responden | A2 | Bab 2 |
 | 4. Define | Pain P1 sampai P5 dan rumusan masalah | A2 | Bab 3 |
 | 5. Ideate | Ide I1 sampai I11, eliminasi, solusi terpilih | A5 | Bab 4 (4.1 sampai 4.3) |
-| 6. Prototype | Satu solusi terbaik (Racikos) beserta model AI, tampilan, dan dataset. Model AI yang sudah jadi: Gemini untuk V (foto) dan GPT-OSS 20B di Groq untuk L (resep), ditambah bagian yang dibuat kelompok sendiri, yaitu aturan pasti E, rumus skor, dan bobot preferensi T&L. Tampilan: tangkapan layar asli dari C3. Dataset: set 20 foto uji berlabel (B10.1), kamus alergen dan alias (B6), daftar tetap (A9), dan riwayat serta rating pengguna sebagai data belajar T&L (A10) | A6, A7, A10, B, C | Bab 5, ditambah bagian dataset dan tangkapan layar |
+| 6. Prototype | Satu solusi terbaik (Racikos) beserta model AI, tampilan, dan dataset. Model AI yang sudah jadi: Gemini untuk V (foto) dan menilai menu, GPT-OSS 120B di Groq untuk L (resep), ditambah bagian yang dibuat kelompok sendiri, yaitu aturan pasti E, rumus skor, dan bobot preferensi T&L. Tampilan: tangkapan layar asli dari C3. Dataset: set 20 foto uji berlabel (B10.1), kamus alergen dan alias (B6), daftar tetap (A9), dan riwayat serta rating pengguna sebagai data belajar T&L (A10) | A6, A7, A10, B, C | Bab 5, ditambah bagian dataset dan tangkapan layar |
 | 7. Test: apakah model layak dijalankan | Akurasi uji 20 foto, jumlah resep ditolak dan alasannya, empat ukuran A3 dari `sesi_racik` dan catatan penguji, lama panggilan, pemakaian kuota, dan biaya Rp0 | A3, B10, C5 | 5.6 (Tabel 14), ditambah hasil uji |
 | 8. Proses bisnis terbaru | Alur dengan Racikos, termasuk masuk akun | A6, `gambar2_usulan.png` | 4.4, 4.6 |
 | 9. Refleksi | Fitur di luar cakupan (gizi, rekomendasi dari pengguna lain, dan lainnya), temuan uji coba, dan risiko yang tersisa | A5, D4 | Bab baru sebelum Kesimpulan |

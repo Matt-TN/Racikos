@@ -16,6 +16,7 @@ export function useLayarCekBahan(bahanDasarProfil: readonly string[]) {
     tambahBahan,
     hapusBahan,
     aturBahanDasar,
+    aturSelera,
     setHasilRacik,
   } = useSesiRacik();
 
@@ -92,6 +93,8 @@ export function useLayarCekBahan(bahanDasarProfil: readonly string[]) {
     ubahHampirBusuk,
     hapusBahan,
     ubahCentangBahanDasar,
+    selera: sesi.selera,
+    aturSelera,
     mulaiCariMenu,
   };
 }

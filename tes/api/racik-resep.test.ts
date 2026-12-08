@@ -26,6 +26,10 @@ vi.mock("../../lib/supabase/server", () => ({
     },
   }),
 }));
+vi.mock("../../lib/gemini", () => ({
+  bacaKonfigGemini: () => ({ apiKey: "palsu", modelUtama: "penilai" }),
+  buatPemanggilGemini: () => async () => JSON.stringify({ penilaian: [] }),
+}));
 vi.mock("../../lib/groq", () => ({
   bacaKonfigGroq: () => ({ apiKey: "palsu", modelUtama: "utama", modelCadangan: "cadangan" }),
   buatPemanggilGroq: () => palsu.panggilModel,

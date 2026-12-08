@@ -4,7 +4,9 @@
 // Baris bergaya Spotify dengan gambar bahan solid, silang untuk "Benar?",
 // tekan lama atau ketuk untuk membuka lembar bawah, dan tanpa bahan ganda di Bahan dasar.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { SELERA, type Selera } from "../lib/kontrak";
 import {
+  LABEL_SELERA,
   kapitalAwal,
   saringBahanDasarTampil,
   type StatusCariMenu,
@@ -37,6 +39,8 @@ export type PropertiTampilanLayarCekBahan = {
   onUbahHampirBusuk: (id: string, hampirBusuk?: boolean) => void;
   onHapusBahan: (id: string) => void;
   onUbahCentangBahanDasar: (nama: string) => void;
+  selera?: Selera;
+  onUbahSelera?: (selera?: Selera) => void;
   onMulaiCariMenu: () => void;
 };
 
@@ -79,6 +83,8 @@ export function TampilanLayarCekBahan({
   onUbahHampirBusuk,
   onHapusBahan,
   onUbahCentangBahanDasar,
+  selera,
+  onUbahSelera,
   onMulaiCariMenu,
 }: PropertiTampilanLayarCekBahan) {
   const [lembarAktif, setLembarAktif] = useState<LembarAktif | null>(null);
@@ -312,6 +318,26 @@ export function TampilanLayarCekBahan({
         </section>
       ) : null}
 
+      <section className={gaya.seksi}>
+        <label htmlFor="pilih-selera" className={gaya.judulSeksi}>
+          Lagi mau masakan apa?
+        </label>
+        <select
+          id="pilih-selera"
+          className={gaya.inputTeks}
+          style={{ flex: "none" }}
+          value={selera ?? ""}
+          onChange={(acara) => onUbahSelera?.(SELERA.find((s) => s === acara.target.value))}
+        >
+          <option value="">Bebas</option>
+          {SELERA.map((s) => (
+            <option key={s} value={s}>
+              {LABEL_SELERA[s]}
+            </option>
+          ))}
+        </select>
+      </section>
+
       <div className={gaya.barCtaBawah}>
         {!statusCari.boleh && statusCari.alasan ? (
           <p className={gaya.pesanPeringatan} role="status">
@@ -473,6 +499,8 @@ export function LayarCekBahan({ bahanDasarProfil }: { bahanDasarProfil: readonly
       onUbahHampirBusuk={state.ubahHampirBusuk}
       onHapusBahan={state.hapusBahan}
       onUbahCentangBahanDasar={state.ubahCentangBahanDasar}
+      selera={state.selera}
+      onUbahSelera={state.aturSelera}
       onMulaiCariMenu={state.mulaiCariMenu}
     />
   );

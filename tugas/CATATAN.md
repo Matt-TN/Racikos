@@ -353,3 +353,8 @@ GEMINI_MODEL_CADANGAN=gemini-3.5-flash-lite
 - Uji Groq sungguhan: dengan instruksi saja, 20B memberi "Es Krim Cone dengan Sambal Kecap" dan 120B "Cone Es Krim Goreng Manis". Setelah AI wajib mengisi `penilaian_bahan` dan kode membuang resep di luar daftar itu, cone es krim saja menghasilkan 0 resep. Satu permintaan ke 20B sekitar 1 sampai 6 detik.
 - Butuh `GROQ_API_KEY` di Vercel dan `.env.local`. Tanpa kunci itu, resep gagal dengan GALAT_SERVER.
 - Pemberitahuan privasi menyebut Groq.
+
+### 2026-12-08, Claude (sesi perencanaan): penilai menu dan pilihan masakan
+
+- GPT-OSS 120B menulis resep (20B cadangan), lalu Gemini memberi skor 1 sampai 5 untuk kombinasi bahannya; di bawah 4 dibuang. Uji 10 menu sekali panggil: 3 menu aneh bernilai 1 atau 2, 7 menu wajar bernilai 4 atau 5. Roti kecap manis pernah lolos dengan skor 3, jadi batasnya dinaikkan ke 4.
+- Layar 2 punya pilihan masakan; database tidak berubah.
