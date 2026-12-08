@@ -28,7 +28,7 @@ export default function HalamanPrivasi() {
           <li className={gaya.poin}>
             Profil, riwayat masak, rating, dan catatan uji disimpan di database Supabase milik
             proyek ini. Isinya hanya bisa dibaca pemilik akun dan tim Racikos, untuk menjalankan
-            aplikasi dan keperluan tugas kuliah.
+            aplikasi.
           </li>
           <li className={gaya.poin}>
             Data disimpan selama kamu masih memakai Racikos. Kamu bisa menghapusnya kapan saja lewat

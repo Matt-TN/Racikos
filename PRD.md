@@ -832,7 +832,7 @@ Selesai kalau: dari membuka link sampai profil awal tidak lebih dari dua ketukan
 **Isi pemberitahuan privasi** (`/privasi`, juga ringkasan untuk laporan 5.4):
 
 - Akun memakai email dan kata sandi. Racikos tidak meminta nama atau nomor HP.
-- Profil, riwayat masak, rating, dan catatan uji disimpan di database Supabase milik proyek ini. Isinya hanya bisa dibaca pemilik akun dan tim Racikos, untuk menjalankan aplikasi dan keperluan tugas kuliah. Data disimpan selama pengguna masih memakai Racikos dan bisa dihapus sendiri di Profil.
+- Profil, riwayat masak, rating, dan catatan uji disimpan di database Supabase milik proyek ini. Isinya hanya bisa dibaca pemilik akun dan tim Racikos, untuk menjalankan aplikasi. Data disimpan selama pengguna masih memakai Racikos dan bisa dihapus sendiri di Profil.
 - Foto dikirim ke server Racikos lalu ke Gemini milik Google untuk mengenali bahan. Racikos tidak menyimpan foto.
 - Bahan, alat, pantangan, dan nama menu terbaru dikirim ke Groq untuk membuat resep, tanpa foto dan email. Groq bisa mencatatnya sampai 30 hari untuk gangguan atau penyalahgunaan.
 - Pada kuota gratis, Google boleh memakai data ini untuk mengembangkan produknya, dan peninjau manusia bisa membacanya. Potret bahan saja, jangan isi kamar atau wajah.
