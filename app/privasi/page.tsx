@@ -3,7 +3,7 @@ import { LogoRacikos } from "@/komponen/ilustrasi";
 import gayaKomponen from "@/komponen/tampilan.module.css";
 import gaya from "./privasi.module.css";
 
-// Isi mengikuti PRD C3.2. Tanggal penghapusan data belum diputuskan (D6 nomor 8).
+// Isi mengikuti PRD C3.2. Tanggal penghapusan data dari D6 nomor 8.
 export default function HalamanPrivasi() {
   return (
     <div className={gaya.wadahPrivasi}>
@@ -28,8 +28,8 @@ export default function HalamanPrivasi() {
           <li className={gaya.poin}>
             Profil, riwayat masak, rating, dan catatan uji disimpan di database Supabase milik
             proyek ini. Isinya hanya bisa dibaca pemilik akun dan tim Racikos, untuk keperluan uji
-            coba tugas kuliah. Data ini akan dihapus, dan tanggalnya ditulis di halaman ini sebelum
-            uji coba dimulai.
+            coba tugas kuliah. Akun dan semua data ini dihapus paling lambat 31 Januari
+            2027.
           </li>
           <li className={gaya.poin}>
             Foto dikirim ke server Racikos lalu ke Gemini milik Google untuk mengenali bahan.
