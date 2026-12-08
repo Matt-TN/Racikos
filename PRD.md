@@ -832,7 +832,7 @@ Selesai kalau: dari membuka link sampai profil awal tidak lebih dari dua ketukan
 **Isi pemberitahuan privasi** (`/privasi`, juga ringkasan untuk laporan 5.4):
 
 - Akun memakai email dan kata sandi. Racikos tidak meminta nama atau nomor HP.
-- Profil, riwayat masak, rating, dan catatan uji disimpan di database Supabase milik proyek ini. Isinya hanya bisa dibaca pemilik akun dan tim Racikos, untuk keperluan uji coba tugas kuliah, dan dihapus pada [tanggal, D6].
+- Profil, riwayat masak, rating, dan catatan uji disimpan di database Supabase milik proyek ini. Isinya hanya bisa dibaca pemilik akun dan tim Racikos, untuk menjalankan aplikasi dan keperluan tugas kuliah. Data disimpan selama pengguna masih memakai Racikos dan bisa dihapus sendiri di Profil.
 - Foto dikirim ke server Racikos lalu ke Gemini milik Google untuk mengenali bahan. Racikos tidak menyimpan foto.
 - Bahan, alat, pantangan, dan nama menu terbaru dikirim ke Groq untuk membuat resep, tanpa foto dan email. Groq bisa mencatatnya sampai 30 hari untuk gangguan atau penyalahgunaan.
 - Pada kuota gratis, Google boleh memakai data ini untuk mengembangkan produknya, dan peninjau manusia bisa membacanya. Potret bahan saja, jangan isi kamar atau wajah.
@@ -1186,7 +1186,7 @@ Jangan diputuskan sendiri saat membangun. Tanyakan ke Matthew atau kelompok.
 5. Target angka untuk keempat ukuran di A3, sebelum M5.
 6. Arah visual sudah dipilih (C6.3). Yang terbuka: kandidat impeccable mana yang dipakai.
 7. Akun penguji: daftar sendiri lewat halaman Daftar (bawaan PRD ini), atau dibuatkan kelompok lalu email dan kata sandinya diberikan ke penguji.
-8. Selesai (Matthew, 2026-12-08): akun dan data uji di Supabase dihapus paling lambat 31 Januari 2027, dikerjakan manual. Tanggalnya ada di pemberitahuan privasi (C3.2).
+8. Selesai (Matthew, 2026-12-08): akun dan data pengguna tetap disimpan supaya mereka bisa terus memakai Racikos. Tidak ada tanggal penghapusan; pengguna bisa menghapus datanya sendiri di Profil.
 
 Sudah diputuskan:
 

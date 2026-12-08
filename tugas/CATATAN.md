@@ -358,4 +358,4 @@ GEMINI_MODEL_CADANGAN=gemini-3.5-flash-lite
 
 - GPT-OSS 120B menulis resep (20B cadangan), lalu Gemini memberi skor 1 sampai 5 untuk kombinasi bahannya; di bawah 4 dibuang. Uji 10 menu sekali panggil: 3 menu aneh bernilai 1 atau 2, 7 menu wajar bernilai 4 atau 5. Roti kecap manis pernah lolos dengan skor 3, jadi batasnya dinaikkan ke 4.
 - Layar 2 punya pilihan masakan; database tidak berubah.
-- Tanggal hapus akun dan data uji: paling lambat 31 Januari 2027 (Matthew), sudah ditulis di `/privasi`. Penghapusannya manual.
+- Akun dan data pengguna tetap disimpan, tanpa tanggal penghapusan (Matthew). `/privasi` sudah disesuaikan.
