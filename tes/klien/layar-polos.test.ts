@@ -352,7 +352,7 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
         onMulaiRacikBaru: noop,
       }),
     );
-    expect(htmlPilihanKurang).toContain("Menampilkan 1 dari 3 resep");
+    expect(htmlPilihanKurang).toContain("Hanya 1 menu yang cocok");
 
     const htmlPilihanKosong = renderToStaticMarkup(
       createElement(TampilanLayarPilihan, {
@@ -365,7 +365,7 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
         onMulaiRacikBaru: noop,
       }),
     );
-    expect(htmlPilihanKosong).toContain("Belum ada resep yang lolos pengecekan");
+    expect(htmlPilihanKosong).toContain("Belum ada menu yang cocok");
 
     // 5. Layar 4 Detail resep: membaca, memberi rating, sudah tersimpan
     const resepDenganPengganti = racik.resep[1];

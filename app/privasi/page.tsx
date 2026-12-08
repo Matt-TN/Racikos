@@ -39,6 +39,12 @@ export default function HalamanPrivasi() {
             Pada kuota gratis, Google boleh memakai data ini untuk mengembangkan produknya, dan
             peninjau manusia bisa membacanya. Potret bahan saja, jangan isi kamar atau wajah.
           </li>
+          <li className={gaya.poin}>
+            Untuk membuat resep, daftar bahan, alat masak, pantangan, dan nama menu yang baru kamu
+            masak dikirim ke Groq, tanpa foto dan tanpa email. Groq biasanya tidak menyimpan data
+            ini, tetapi bisa mencatatnya sampai 30 hari untuk mengatasi gangguan atau
+            penyalahgunaan.
+          </li>
         </ul>
       </main>
     </div>

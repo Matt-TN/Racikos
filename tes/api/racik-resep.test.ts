@@ -26,9 +26,9 @@ vi.mock("../../lib/supabase/server", () => ({
     },
   }),
 }));
-vi.mock("../../lib/gemini", () => ({
-  bacaKonfigGemini: () => ({ apiKey: "palsu", modelUtama: "utama", modelCadangan: "cadangan" }),
-  buatPemanggilGemini: () => palsu.panggilModel,
+vi.mock("../../lib/groq", () => ({
+  bacaKonfigGroq: () => ({ apiKey: "palsu", modelUtama: "utama", modelCadangan: "cadangan" }),
+  buatPemanggilGroq: () => palsu.panggilModel,
 }));
 
 import { POST } from "../../app/api/racik-resep/route";
@@ -49,7 +49,7 @@ describe("POST /api/racik-resep (PRD B3.4, B8)", () => {
     vi.clearAllMocks();
     palsu.ambilIdPengguna.mockResolvedValue("id-rahasia");
     palsu.bacaTabel.mockImplementation((tabel) => ({ data: tabel === "profil" ? profil : [], error: null }));
-    palsu.panggilModel.mockReset().mockResolvedValue(JSON.stringify({ resep: contoh.resep }));
+    palsu.panggilModel.mockReset().mockResolvedValue(JSON.stringify({ penilaian_bahan: permintaan.bahan.map(({ nama }) => ({ nama, lazim_dimasak: true })), resep: contoh.resep }));
   });
 
   it("tanpa sesi: BELUM_MASUK, tanpa membaca database atau memanggil AI", async () => {

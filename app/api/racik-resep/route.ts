@@ -2,7 +2,7 @@
 // Tidak menulis ke database; riwayat dan catatan uji ditulis halaman.
 import aturanBahan from "../../../data/aturan-bahan.json";
 import { buatBalasan } from "../../../lib/balasan-api";
-import { bacaKonfigGemini, buatPemanggilGemini } from "../../../lib/gemini";
+import { bacaKonfigGroq, buatPemanggilGroq } from "../../../lib/groq";
 import { GalatAI } from "../../../lib/inti/ai";
 import { racikResep, ringkasRiwayat } from "../../../lib/inti/racik-resep";
 import { PermintaanRacik, Profil } from "../../../lib/kontrak";
@@ -46,7 +46,7 @@ export async function POST(req: Request): Promise<Response> {
     const profil = Profil.safeParse(barisProfil.data);
     if (!profil.success) return balas.gagal("INPUT_TIDAK_VALID", "Isi profil dulu.");
 
-    const { apiKey, ...model } = bacaKonfigGemini();
+    const { apiKey, ...model } = bacaKonfigGroq();
     return balas.berhasil(
       await racikResep({
         // Bahan dasar dari permintaan (yang tercentang di Layar 2); alat dan pantangan selalu dari profil
@@ -54,7 +54,7 @@ export async function POST(req: Request): Promise<Response> {
         riwayat: ringkasRiwayat(barisRiwayat.data),
         aturan: aturanBahan,
         ...model,
-        panggilModel: buatPemanggilGemini({ apiKey }),
+        panggilModel: buatPemanggilGroq({ apiKey }),
         signal,
         sekarang: new Date(),
       }),

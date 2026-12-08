@@ -156,15 +156,15 @@ export function TampilanLayarPilihan({
 
       {jumlahResep > 0 && jumlahResep < 3 ? (
         <p className={gaya.pesanRedup} role="status">
-          Menampilkan {jumlahResep} dari 3 resep yang lolos pengecekan alat dan pantangan.
+          Hanya {jumlahResep} menu yang cocok dari bahan ini. Tambah bahan untuk pilihan lain.
         </p>
       ) : null}
 
       {jumlahResep === 0 ? (
         <section className={gaya.kartuStatus}>
           <p className={gaya.pesanRedup}>
-            Belum ada resep yang lolos pengecekan. Coba tambah bahan lain atau cek lagi alat masak
-            di profilmu.
+            Belum ada menu yang cocok dari bahan ini. Coba tambah bahan lain atau cek lagi alat
+            masak di profilmu.
           </p>
           <div className={gaya.tumpukAksi}>
             <Link href="/racik/cek" className={`${gaya.tombolUtama} ${gaya.penuh}`}>

@@ -19,7 +19,7 @@ const resep = (nama_menu: string, ubah: Partial<ResepAI> = {}): ResepAI => ({
 });
 const pakaiMicrowave = resep("Tempe hangat", { langkah: ["Panaskan tempe di microwave."] });
 
-const jawab = (...daftar: ResepAI[]) => JSON.stringify({ resep: daftar });
+const jawab = (...daftar: ResepAI[]) => JSON.stringify({ penilaian_bahan: [{ nama: "tempe", lazim_dimasak: true }, { nama: "bayam", lazim_dimasak: true }], resep: daftar });
 const aiPalsu = () => vi.fn<(masukan: MasukanPanggilModel) => Promise<string>>();
 const tidakMenjawab = () => new Promise<string>(() => {});
 
@@ -115,6 +115,26 @@ describe("racikResep (PRD B3.4)", () => {
       .mockResolvedValueOnce(jawab(resep("A"), resep("B"), resep("X", { alat: ["air_fryer"] })))
       .mockResolvedValueOnce(jawab(resep("C")));
     expect((await racik(ai)).ditolak).toEqual([{ alasan: "alat: Air fryer", jumlah: 1 }]);
+  });
+
+  it("tidak memaksa AI kalau menu yang wajar kurang dari 3 atau tidak ada", async () => {
+    const dua = aiPalsu().mockResolvedValueOnce(jawab(resep("A"), resep("B"))).mockResolvedValue(jawab());
+    expect(await racik(dua)).toMatchObject({ resep: [{ nama_menu: "A" }, { nama_menu: "B" }], percobaan: 2 });
+
+    const kosong = aiPalsu().mockResolvedValue(JSON.stringify({ penilaian_bahan: [], resep: [] }));
+    expect(await racik(kosong)).toMatchObject({ resep: [], ditolak: [], percobaan: 1 });
+    expect(kosong).toHaveBeenCalledTimes(1);
+  });
+
+  it("membuang menu yang hanya memakai bahan dasar atau memakai bahan yang tidak layak dimasak", async () => {
+    const bumbuSaja = resep("Garam goreng", {
+      bahan: [{ nama: "garam", takaran: "1 sdt", sumber: "dasar", menggantikan: null }],
+    });
+    const bayam = resep("B", { bahan: [{ nama: "bayam", takaran: "1 ikat", sumber: "ada", menggantikan: null }] });
+    const ai = aiPalsu().mockResolvedValue(jawab()).mockResolvedValueOnce(JSON.stringify({ penilaian_bahan: [{ nama: "Tempe", lazim_dimasak: true }, { nama: "bayam", lazim_dimasak: false }], resep: [resep("A"), bayam, bumbuSaja] }));
+    const hasil = await racik(ai);
+    expect(hasil.resep.map((r) => r.nama_menu)).toEqual(["A"]);
+    expect(hasil).toMatchObject({ ditolak: [], percobaan: 2 });
   });
 
   it("berhenti setelah 3 percobaan dan mengembalikan daftar kosong, bukan galat", async () => {

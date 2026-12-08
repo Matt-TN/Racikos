@@ -3,7 +3,7 @@ import { z } from "zod";
 import { Alat, ResepAI, RiwayatRingkas, type JawabanRacik } from "../kontrak";
 import { panggilAI, type HasilAI, type PemanggilModel } from "./ai";
 import { buatInstruksiRacik } from "./instruksi";
-import { bersihkanTeks, type AturanBahan } from "./normalisasi";
+import { bersihkanTeks, normalisasiNama, type AturanBahan } from "./normalisasi";
 import { periksaResep, type KonteksRacik } from "./pemeriksa";
 import { TUJUH_HARI_MS, urutkanResep } from "./pengurut";
 
@@ -32,11 +32,23 @@ export function ringkasRiwayat(baris: BarisRiwayat[]): RiwayatRingkas[] {
   });
 }
 
+const PenilaianBahan = z.object({ nama: z.string(), lazim_dimasak: z.boolean() });
+
 function buatSkema(jumlah: number, alat: Alat[]) {
-  // Gemini hanya ditawari alat di profil. Zod tetap menerima alat lain, supaya satu resep yang melanggar
+  // AI hanya ditawari alat di profil. Zod tetap menerima alat lain, supaya satu resep yang melanggar
   // ditolak dan dicatat pemeriksa, bukan membuat seluruh jawaban dianggap rusak.
   const resep = ResepAI.extend({ alat: z.array(Alat.meta({ enum: alat })) });
-  return z.object({ resep: z.array(resep).min(1).max(jumlah) });
+  return z.object({ penilaian_bahan: z.array(PenilaianBahan), resep: z.array(resep).max(jumlah) });
+}
+
+// Menu wajar memakai minimal satu bahan yang dinilai AI lazim dimasak, dan tidak memakai bahan pengguna yang lain.
+// Ini mencegah menu seperti cone es krim dengan sambal.
+function menuWajar(resep: ResepAI, bahanLayak: string[], konteks: KonteksRacik, alias: AturanBahan["alias"]): boolean {
+  const rapikan = (nama: string) => normalisasiNama(nama, alias);
+  const milik = new Set(konteks.bahan.map((bahan) => rapikan(bahan.nama)));
+  const layak = new Set(bahanLayak.map(rapikan));
+  const dipakai = resep.bahan.map((bahan) => rapikan(bahan.nama)).filter((nama) => milik.has(nama));
+  return dipakai.length > 0 && dipakai.every((nama) => layak.has(nama));
 }
 
 export type OpsiRacikResep = {
@@ -64,7 +76,7 @@ export async function racikResep(opsi: OpsiRacikResep): Promise<JawabanRacik> {
   while (lolos.length < JUMLAH_RESEP && percobaan < MAKS_PERCOBAAN) {
     percobaan++;
     const jumlah = JUMLAH_RESEP - lolos.length;
-    let hasil: HasilAI<{ resep: ResepAI[] }>;
+    let hasil: HasilAI<z.infer<ReturnType<typeof buatSkema>>>;
     try {
       hasil = await panggilAI({
         modelUtama,
@@ -88,11 +100,18 @@ export async function racikResep(opsi: OpsiRacikResep): Promise<JawabanRacik> {
 
     model.add(hasil.model_dipakai);
     modelUtama = hasil.model_dipakai; // jangan menunggu 45 detik lagi kalau model utama macet
-    for (const resep of hasil.data.resep) {
+    const bahanLayak = hasil.data.penilaian_bahan.filter((b) => b.lazim_dimasak).map((b) => b.nama);
+    const lolosSebelumnya = lolos.length;
+    // Menu yang tidak wajar dibuang diam-diam, bukan dicatat sebagai pelanggaran
+    const wajar = hasil.data.resep.filter((resep) => menuWajar(resep, bahanLayak, konteks, aturan.alias));
+    for (const resep of wajar) {
       const alasan = new Set(periksaResep(resep, konteks, aturan));
       if (alasan.size === 0) lolos.push(resep);
       for (const teks of alasan) ditolak.set(teks, (ditolak.get(teks) ?? 0) + 1);
     }
+    // Tidak ada bahan yang layak, atau menu wajarnya tetap kurang setelah diminta sekali lagi: jangan paksa AI
+    const semuaLolos = lolos.length - lolosSebelumnya === wajar.length;
+    if (semuaLolos && (bahanLayak.length === 0 || percobaan > 1)) break;
   }
 
   return {
