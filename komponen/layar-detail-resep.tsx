@@ -125,7 +125,8 @@ export function TampilanLayarDetailResep({
           <div className={gaya.kepalaDetail}>
             <h1 className={gaya.judulDetail}>{resep.nama_menu}</h1>
             <p className={gaya.metaDetail}>
-              {resep.waktu_menit} menit · {resep.porsi} porsi · {ringkasanAlatResep(resep.alat)}
+              {resep.waktu_menit} menit · {resep.porsi} porsi ·{" "}
+              {ringkasanAlatResep(resep.alat, resep.alat_lain_dipakai)}
             </p>
           </div>
           <div className={gaya.barisGambarResep} aria-hidden="true">
@@ -139,7 +140,7 @@ export function TampilanLayarDetailResep({
 
         <p className={gaya.barisCekPantangan}>
           <IkonCentang className={gaya.ikonKecil} strokeWidth={2.6} />
-          <span>{teksHasilCekPantangan(resep.pantangan_dicek)}</span>
+          <span>{teksHasilCekPantangan(resep.pantangan_dicek, resep.pantangan_lain_dicek)}</span>
         </p>
 
         {catatanBusuk ? <p className={gaya.prioritasResepKartu}>{catatanBusuk}</p> : null}

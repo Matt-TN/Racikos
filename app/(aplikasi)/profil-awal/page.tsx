@@ -8,7 +8,7 @@ export default async function HalamanProfilAwal() {
   const supabase = await buatKlienServer();
   const { data, error } = await supabase
     .from("profil")
-    .select("alat, pantangan, bahan_dasar")
+    .select("alat, alat_lain, pantangan, pantangan_lain, bahan_dasar")
     .maybeSingle();
 
   // Formulir kosong bisa menimpa pantangan yang sudah tersimpan, jadi jangan ditampilkan kalau gagal membaca

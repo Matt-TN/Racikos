@@ -10,7 +10,7 @@ export default async function HalamanRacik() {
   // RLS hanya mengembalikan baris milik pengguna ini
   const { data: profil, error } = await supabase
     .from("profil")
-    .select("alat, pantangan, bahan_dasar")
+    .select("alat, alat_lain, pantangan, pantangan_lain, bahan_dasar")
     .maybeSingle();
 
   if (error) {

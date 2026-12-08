@@ -179,7 +179,7 @@ export function TampilanLayarPilihan({
         <ul className={gaya.daftarKartuResep}>
           {hasilRacik.resep.map((resep, indeks) => {
             const catatanBusuk = teksHampirBusuk(resep);
-            const alatTeks = ringkasanAlatResep(resep.alat);
+            const alatTeks = ringkasanAlatResep(resep.alat, resep.alat_lain_dipakai);
             const statusBahan = ringkasanStatusBahan(resep);
             const gambarBahan = pilihBahanGambar(resep);
 

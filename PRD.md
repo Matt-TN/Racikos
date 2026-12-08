@@ -292,6 +292,7 @@ import { z } from "zod";
 
 // Daftar tetap [usulan], lihat A9
 export const ALAT = ["rice_cooker", "kompor", "teflon", "panci", "air_fryer", "microwave"] as const;
+export const ALAT_RESEP = [...ALAT, "lainnya"] as const;
 export const PANTANGAN = ["telur", "ikan", "seafood", "kacang_tanah", "kacang_lain",
   "kedelai", "susu", "gandum", "babi", "alkohol"] as const;
 export const JENIS_MASAKAN = ["tumis", "goreng", "rebus", "kukus", "panggang",
@@ -300,6 +301,7 @@ export const JENIS_MASAKAN = ["tumis", "goreng", "rebus", "kukus", "panggang",
 export const SELERA = ["indonesia", "jepang", "korea", "chinese", "italia", "barat"] as const;
 
 export const Alat = z.enum(ALAT);
+export const AlatResep = z.enum(ALAT_RESEP);
 export const Pantangan = z.enum(PANTANGAN);
 export const JenisMasakan = z.enum(JENIS_MASAKAN);
 export const Selera = z.enum(SELERA);
@@ -310,10 +312,12 @@ export const NamaBahan = z.string().trim().min(1).max(40).regex(POLA_TEKS_AMAN);
 
 // Profil di tabel profil (A10); dibaca API dan divalidasi dengan skema ini
 export const Profil = z.object({
-  alat: z.array(Alat).min(1),
+  alat: z.array(Alat),
+  alat_lain: z.array(NamaBahan).max(3).default([]),
   pantangan: z.array(Pantangan),
+  pantangan_lain: z.array(NamaBahan).max(3).default([]),
   bahan_dasar: z.array(NamaBahan).max(12),
-});
+}).refine((p) => p.alat.length + p.alat_lain.length >= 1);
 
 // GET /api/status → { ok: true, versi: string }
 
@@ -360,12 +364,12 @@ export const BahanResep = z.object({
   sumber: z.enum(["ada", "dasar", "pengganti"]),
   menggantikan: z.string().nullable(),        // wajib diisi kalau sumber = "pengganti"
 });
-// Bentuk satu resep yang diminta dari Gemini
+// Bentuk satu resep yang diminta dari AI penulis resep
 export const ResepAI = z.object({
   nama_menu: z.string().min(1).max(80),       // batas sama dengan tabel riwayat (A10)
   waktu_menit: z.number().int().min(1).max(120),
   porsi: z.number().int(),                    // harus 1
-  alat: z.array(Alat),                        // di skema untuk Gemini dibatasi ke alat di profil
+  alat: z.array(AlatResep),                   // di skema untuk AI dibatasi ke alat di profil (+ "lainnya" kalau alat_lain terisi)
   bahan: z.array(BahanResep).min(1),
   langkah: z.array(z.string()).min(1).max(10),
   bahan_utama: z.string().min(1).max(40),     // contoh "telur", "ayam", "bayam"; batas sama dengan tabel riwayat
@@ -377,7 +381,9 @@ export const ResepTampil = ResepAI.extend({
   mirip_minggu_ini: z.boolean(),
   hampir_busuk_terpakai: z.array(z.string()),
   pengganti: z.array(z.object({ nama: z.string(), menggantikan: z.string() })),
+  alat_lain_dipakai: z.array(z.string()).default([]),
   pantangan_dicek: z.array(Pantangan),
+  pantangan_lain_dicek: z.array(z.string()).default([]),
 });
 export const JawabanRacik = z.object({
   resep: z.array(ResepTampil).max(3),         // sudah urut; bisa kurang dari 3
@@ -439,11 +445,13 @@ Satu proyek Supabase dipakai untuk pengembangan, uji coba, dan demo. Pilih regio
 **Skema.** Disimpan di `supabase/0001_awal.sql` dan dijalankan pemilik proyek lewat SQL Editor di dashboard. Perubahan berikutnya menjadi file baru (`0002_...sql`) setelah bagian ini diperbarui, tidak diubah langsung di dashboard tanpa file.
 
 ```sql
--- Profil: satu baris per pengguna (C3.3)
+-- Profil: satu baris per pengguna (C3.3); alat_lain dan pantangan_lain ditambah di supabase/0003_lainnya.sql
 create table profil (
   user_id uuid primary key default auth.uid() references auth.users on delete cascade,
   alat text[] not null,
+  alat_lain text[] not null default '{}',
   pantangan text[] not null default '{}',
+  pantangan_lain text[] not null default '{}',
   bahan_dasar text[] not null default '{}',
   diubah_pada timestamptz not null default now()
 );
@@ -602,11 +610,12 @@ Mengembalikan `{ ok: true, versi }` tanpa perlu masuk. Dipakai untuk mengecek se
 1. Cek sesi masuk (B8). Tanpa sesi: `BELUM_MASUK`.
 2. Validasi `PermintaanRacik`.
 3. Baca profil pengguna dan 30 riwayat terbarunya dari Supabase dengan klien server yang memakai sesi pengguna, jadi RLS tetap berlaku. Kalau profil belum ada atau tidak lolos skema `Profil`, kembalikan `INPUT_TIDAK_VALID` dengan pesan "Isi profil dulu." Teks riwayat dibersihkan (B8) lalu diubah menjadi `RiwayatRingkas`; baris yang tidak lolos skema dilewati.
-4. Minta 3 resep dari AI (instruksi di B7). Skema untuk AI membatasi `alat` ke alat di profil.
+4. Minta 3 resep dari AI (instruksi di B7). Skema untuk AI membatasi `alat` ke alat di profil (ditambah `"lainnya"` hanya kalau `alat_lain` tidak kosong). `alat_lain` dan `pantangan_lain` dikirim di blok JSON data pengguna.
 5. Periksa setiap resep (B4). Resep yang gagal dibuang, alasannya dicatat.
-6. Kalau yang lolos kurang dari 3, minta AI membuat sebanyak yang kurang, dengan daftar pelanggaran tadi sebagai catatan. Paling banyak 2 kali (total `percobaan` paling banyak 3). Permintaan ulang langsung memakai model yang terakhir menjawab, supaya tidak menunggu model utama yang macet sekali lagi.
-7. Urutkan yang lolos (B5), lalu kembalikan `JawabanRacik`. Kalau semua percobaan selesai dan tidak ada yang lolos, kembalikan `resep: []` dengan `ditolak` terisi (bukan galat).
-8. Field tambahan di `ResepTampil` (`skor`, `mirip_minggu_ini`, `hampir_busuk_terpakai`, `pengganti`, `pantangan_dicek`) dihitung server, supaya halaman hanya menampilkan.
+6. Resep yang lolos aturan dinilai Gemini dalam satu panggilan (`lib/inti/nilai-menu.ts`) dengan mengirim resep, `alat`, `alat_lain`, `pantangan`, dan `pantangan_lain`. Resep dengan skor di bawah 4, `langgar_pantangan: true`, atau `alat_tidak_ada: true` dibuang. Kalau `pantangan_lain` terisi dan penilai gagal, lambat, atau tidak menilai suatu resep, resep itu tidak ditampilkan; kalau tidak ada resep karena penilai gagal, balas `AI_GAGAL`. Kalau `pantangan_lain` kosong dan penilai gagal, resep tetap dipakai.
+7. Kalau yang lolos kurang dari 3, minta AI membuat sebanyak yang kurang, dengan daftar pelanggaran tadi sebagai catatan. Paling banyak 2 kali (total `percobaan` paling banyak 3). Permintaan ulang langsung memakai model yang terakhir menjawab, supaya tidak menunggu model utama yang macet sekali lagi.
+8. Urutkan yang lolos (B5), lalu kembalikan `JawabanRacik`. Kalau semua percobaan selesai dan tidak ada yang lolos, kembalikan `resep: []` dengan `ditolak` terisi (bukan galat).
+9. Field tambahan di `ResepTampil` (`skor`, `mirip_minggu_ini`, `hampir_busuk_terpakai`, `pengganti`, `alat_lain_dipakai`, `pantangan_dicek`, `pantangan_lain_dicek`) dihitung server, supaya halaman hanya menampilkan.
 
 **Batas waktu 80 detik** untuk seluruh permintaan, dihitung sejak permintaan diterima, supaya jawaban sampai sebelum batas tunggu halaman (C3.6). Saat batas tercapai, panggilan AI yang masih berjalan dibatalkan dan resep yang sudah lolos dikembalikan, walau kurang dari 3. (Matthew, 7 Desember 2026).
 
@@ -624,7 +633,7 @@ Semua aturan adalah fungsi murni di `lib/inti/`, tanpa AI.
 
 **Cek struktur.** `porsi` harus 1; langkah 1 sampai 10; minimal satu bahan.
 
-**Cek alat.** Setiap alat di resep harus ada di `profil.alat`. Langkah juga dicek: kalau sebuah langkah menyebut alat dengan jelas (rice cooker, magic com, kompor, teflon, wajan, panci, air fryer, microwave) dan alat itu tidak ada di `profil.alat`, resep gagal. "Panci rice cooker" adalah wadah di dalam rice cooker, jadi tidak dihitung sebagai panci. Oven tidak ada di daftar alat A9, jadi langkah yang menyebut oven selalu gagal dengan alasan "alat: Oven"; "microwave oven" dihitung sebagai microwave. Gagal dengan alasan "alat: [label alat]".
+**Cek alat.** Setiap alat di resep harus ada di `profil.alat`, atau `"lainnya"` (hanya sah kalau `profil.alat_lain` tidak kosong dan nama alat dari `alat_lain` disebut di langkah). Langkah juga dicek: kalau sebuah langkah menyebut alat dengan jelas (rice cooker, magic com, kompor, teflon, wajan, panci, air fryer, microwave) dan alat itu tidak ada di `profil.alat`, resep gagal. "Panci rice cooker" adalah wadah di dalam rice cooker, jadi tidak dihitung sebagai panci. Larangan menyebut oven dilonggarkan hanya kalau oven ada di `profil.alat_lain`; "microwave oven" tetap dihitung sebagai microwave. Gagal dengan alasan "alat: [label alat]".
 
 **Cek ketersediaan bahan.**
 
@@ -633,7 +642,7 @@ Semua aturan adalah fungsi murni di `lib/inti/`, tanpa AI.
 - Sumber "pengganti": `menggantikan` wajib diisi, dan bahan penggantinya sendiri harus ada di bahan final atau bahan dasar. Satu bahan yang kurang boleh diganti beberapa bahan, misalnya kecap manis diganti gula dan kecap asin.
 - Gagal dengan alasan "bahan tidak tersedia: [nama]".
 
-**Cek pantangan.** Untuk setiap pantangan di profil, ambil kata kuncinya dari kamus alergen. Teks yang dicek: semua nama bahan (termasuk pengganti), semua langkah, dan nama menu. Kalau ada kata kunci yang muncul, resep gagal dengan alasan "pantangan [label]: [kata yang ditemukan]". Langkah dan nama menu ikut dicek karena AI bisa menulis bahan tambahan di langkah tanpa mencantumkannya di daftar bahan. Pencocokan boleh menolak lebih banyak dari seharusnya (aman), tidak boleh kurang. Karena itu kata kunci juga dicari di dalam kata lain ("ikannya", "Indomie"). Kata sehari-hari yang kebetulan memuat kata kunci, misalnya "sajikan" (ikan), "harum" (rum), dan "meleleh" (lele), dibebaskan lewat daftar `KATA_AMAN` di `lib/inti/pemeriksa.ts`; kata yang tidak terdaftar tetap ditolak. "Jamur tiram" (seafood) dan "pasta tomat" (gandum) sengaja tetap ditolak (Matthew, 6 Desember 2026).
+**Cek pantangan.** Untuk setiap pantangan di profil, ambil kata kuncinya dari kamus alergen. Untuk setiap isi di `profil.pantangan_lain`, cek langsung dengan `temukanKata`. Teks yang dicek: semua nama bahan (termasuk pengganti), semua langkah, dan nama menu. Kalau ada kata kunci yang muncul, resep gagal dengan alasan "pantangan [label]: [kata yang ditemukan]". Langkah dan nama menu ikut dicek karena AI bisa menulis bahan tambahan di langkah tanpa mencantumkannya di daftar bahan. Pencocokan boleh menolak lebih banyak dari seharusnya (aman), tidak boleh kurang. Karena itu kata kunci juga dicari di dalam kata lain ("ikannya", "Indomie"). Kata sehari-hari yang kebetulan memuat kata kunci, misalnya "sajikan" (ikan), "harum" (rum), dan "meleleh" (lele), dibebaskan lewat daftar `KATA_AMAN` di `lib/inti/pemeriksa.ts`; kata yang tidak terdaftar tetap ditolak. "Jamur tiram" (seafood) dan "pasta tomat" (gandum) sengaja tetap ditolak (Matthew, 6 Desember 2026).
 
 **Cek kematangan.** Kalau ada bahan hewani mentah (daftar `bahan_hewani` di `aturan-bahan.json`, misalnya ayam, daging, ikan, udang, telur), minimal satu langkah harus memuat kata "matang". Gagal dengan alasan "kematangan: tidak ada petunjuk matang untuk [bahan]". Aturan ini menjawab risiko "ayam belum matang" di Tabel 11 laporan.
 
@@ -834,14 +843,14 @@ Selesai kalau: dari membuka link sampai profil awal tidak lebih dari dua ketukan
 - Akun memakai email dan kata sandi. Racikos tidak meminta nama atau nomor HP.
 - Profil, riwayat masak, rating, dan catatan uji disimpan di database Supabase milik proyek ini. Isinya hanya bisa dibaca pemilik akun dan tim Racikos, untuk menjalankan aplikasi. Data disimpan selama pengguna masih memakai Racikos dan bisa dihapus sendiri di Profil.
 - Foto dikirim ke server Racikos lalu ke Gemini milik Google untuk mengenali bahan. Racikos tidak menyimpan foto.
-- Bahan, alat, pantangan, dan nama menu terbaru dikirim ke Groq untuk membuat resep, tanpa foto dan email. Groq bisa mencatatnya sampai 30 hari untuk gangguan atau penyalahgunaan.
+- Bahan, alat, pantangan, dan nama menu terbaru dikirim ke Groq untuk membuat resep, tanpa foto dan email. Groq bisa mencatatnya sampai 30 hari untuk gangguan atau penyalahgunaan. Resep yang jadi, bersama alat masak dan pantangan di profil, juga dikirim ke Gemini milik Google untuk dinilai sebelum ditampilkan.
 - Pada kuota gratis, Google boleh memakai data ini untuk mengembangkan produknya, dan peninjau manusia bisa membacanya. Potret bahan saja, jangan isi kamar atau wajah.
 
 Selesai kalau: tidak bisa mendaftar tanpa persetujuan dan konfirmasi umur; setelah browser ditutup dan dibuka lagi, pengguna masih masuk; masuk dengan akun yang sama di HP lain menampilkan profil dan riwayat yang sama.
 
 ### C3.3 Profil (profil awal dan tab Profil)
 
-Alat masak (pilih minimal satu), pantangan (boleh kosong), dan bahan dasar (default tercentang), dari daftar A9. Disimpan ke tabel `profil`. Bisa diubah di tab Profil.
+Alat masak (pilih minimal satu dari daftar A9 atau isian "Lainnya" maksimal 3, petunjuk "Misalnya oven atau blender"), pantangan (boleh kosong, dari daftar A9 dan isian "Lainnya" maksimal 3, petunjuk "Tulis singkat, misalnya jamur atau pedas" dengan catatan "Dicek AI dan bisa salah. Kalau alergi, tetap baca bahannya."), dan bahan dasar (default tercentang), dari daftar A9. Disimpan ke tabel `profil`. Bisa diubah di tab Profil.
 
 Selesai kalau: profil tetap ada setelah keluar dan masuk lagi, juga di HP lain, dan perubahan langsung dipakai di pencarian berikutnya.
 
@@ -872,7 +881,7 @@ Tampilkan tahap yang sedang berjalan ("Meracik resep", "Mengecek alat dan pantan
 
 ### C3.7 Layar 3: Pilihan menu
 
-- Sampai 3 kartu, urutan dari API. Setiap kartu memuat nama menu, waktu masak, alat, status bahan ("Semua bahan ada" atau "Kurang kecap manis, pakai pengganti"), label "pakai bayam yang hampir busuk" kalau ada, label **"dibuat AI"**, dan catatan "mirip menu minggu ini" kalau ada.
+- Sampai 3 kartu, urutan dari API. Setiap kartu memuat nama menu, waktu masak, alat (termasuk nama alat dari `alat_lain` yang disebut di langkah bila memakai `"lainnya"`), status bahan ("Semua bahan ada" atau "Kurang kecap manis, pakai pengganti"), label "pakai bayam yang hampir busuk" kalau ada, label **"dibuat AI"**, dan catatan "mirip menu minggu ini" kalau ada.
 - Kalau `ditolak` tidak kosong, tampilkan catatan kecil, misalnya "1 resep tidak ditampilkan karena memakai microwave". Ini juga menunjukkan kerja pemeriksa (E) saat demo.
 - Kalau `resep` kosong: jelaskan alasannya dan tawarkan kembali ke Layar 2.
 
@@ -880,7 +889,7 @@ Selesai kalau: semua label punya teks (bukan hanya warna), dan kartu terbaca di 
 
 ### C3.8 Layar 4: Detail resep dan "Selesai masak"
 
-- Bahan dengan takaran; bahan pengganti berlabel "pengganti untuk [bahan]"; langkah bernomor; hasil cek ("Lolos cek pantangan: Seafood, Kacang tanah" atau "Profil tanpa pantangan").
+- Bahan dengan takaran; bahan pengganti berlabel "pengganti untuk [bahan]"; langkah bernomor; hasil cek ("Lolos cek pantangan: Seafood, Kacang tanah" atau "Profil tanpa pantangan", serta `pantangan_lain` bila ada dengan catatan dicek AI dan tetap baca bahannya).
 - "Selesai masak" membuka rating 1 sampai 5 (boleh dilewati), lalu menulis satu baris `riwayat`: nama menu, bahan utama, jenis masakan, bahan hampir busuk terpakai, rating, dan `sesi_id`. `id` baris dibuat saat Layar 4 dibuka (`crypto.randomUUID()`), jadi ketukan kedua ditolak database sebagai baris yang sudah ada, dan halaman menganggap galat itu sebagai "sudah tersimpan".
 - Kembali ke pilihan menu tanpa kehilangan resep.
 

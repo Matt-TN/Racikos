@@ -5,6 +5,7 @@ import {
   NamaBahan,
   PANTANGAN,
   type Alat,
+  type AlatResep,
   type JawabanRacik,
   type Pantangan,
   type ResepTampil,
@@ -13,6 +14,7 @@ import {
 import type { ItemBahanCek } from "./sesi-racik";
 
 export const MAKS_BAHAN_CEK = 40;
+export const MAKS_ISIAN_LAINNYA = 3;
 
 export const LABEL_ALAT: Record<Alat, string> = {
   rice_cooker: "Rice cooker",
@@ -203,9 +205,55 @@ export function validasiTambahBahan(
   return { sah: true, nama: namaRapih };
 }
 
-export function ringkasanAlatResep(daftarAlat: readonly Alat[]): string {
-  if (daftarAlat.length === 0) return "Tanpa alat khusus";
-  return daftarAlat.map((kode) => LABEL_ALAT_PENDEK[kode]).join(", ");
+// Validasi isian "Lainnya" untuk alat masak atau pantangan di Profil (maksimal 3, skema NamaBahan).
+export function validasiIsianLainnya(
+  namaMentah: string,
+  daftarSaatIni: readonly string[],
+  jenis: "alat" | "pantangan",
+): HasilValidasiTambahBahan {
+  if (!namaMentah.trim()) {
+    return {
+      sah: false,
+      pesan: jenis === "alat" ? "Ketik nama alat dulu." : "Ketik pantangan dulu.",
+    };
+  }
+  const cek = NamaBahan.safeParse(namaMentah);
+  if (!cek.success) {
+    return {
+      sah: false,
+      pesan: "Hanya boleh huruf, angka, dan spasi, paling panjang 40 huruf.",
+    };
+  }
+  const namaRapih = cek.data.replace(/\s+/g, " ");
+  const kunciBaru = rapikanNamaBahan(namaRapih);
+  if (daftarSaatIni.some((item) => rapikanNamaBahan(item) === kunciBaru)) {
+    return { sah: false, pesan: `${kapitalAwal(kunciBaru)} sudah ada di daftar.` };
+  }
+  if (daftarSaatIni.length >= MAKS_ISIAN_LAINNYA) {
+    return { sah: false, pesan: `Maksimal ${MAKS_ISIAN_LAINNYA} isian lainnya.` };
+  }
+  return { sah: true, nama: namaRapih };
+}
+
+export function ringkasanAlatResep(
+  daftarAlat: readonly AlatResep[],
+  alatLainDipakai: readonly string[] = [],
+): string {
+  const hasil: string[] = [];
+  for (const kode of daftarAlat) {
+    if (kode === "lainnya") {
+      if (alatLainDipakai.length > 0) {
+        hasil.push(...alatLainDipakai.map(kapitalAwal));
+      } else {
+        hasil.push("Lainnya");
+      }
+    } else {
+      hasil.push(LABEL_ALAT_PENDEK[kode]);
+    }
+  }
+  const unik = Array.from(new Set(hasil));
+  if (unik.length === 0) return "Tanpa alat khusus";
+  return unik.join(", ");
 }
 
 // Status bahan di kartu Layar 3 (PRD C3.7).
@@ -222,10 +270,25 @@ export function teksHampirBusuk(resep: Pick<ResepTampil, "hampir_busuk_terpakai"
 }
 
 // Hasil cek pantangan di Layar 4 (PRD C3.8).
-export function teksHasilCekPantangan(pantanganDicek: readonly Pantangan[]): string {
-  if (pantanganDicek.length === 0) return "Profil tanpa pantangan";
-  const label = pantanganDicek.map((kode) => LABEL_PANTANGAN_PENDEK[kode]).join(", ");
-  return `Lolos cek pantangan: ${label}`;
+// Pantangan lainnya ditampilkan bersama peringatan bahwa pengecekannya memakai AI, bukan jaminan pasti aman.
+export function teksHasilCekPantangan(
+  pantanganDicek: readonly Pantangan[],
+  pantanganLainDicek: readonly string[] = [],
+): string {
+  const adaBawaan = pantanganDicek.length > 0;
+  const adaLain = pantanganLainDicek.length > 0;
+  if (!adaBawaan && !adaLain) return "Profil tanpa pantangan";
+
+  const bagian: string[] = [];
+  if (adaBawaan) {
+    const label = pantanganDicek.map((kode) => LABEL_PANTANGAN_PENDEK[kode]).join(", ");
+    bagian.push(`Lolos cek pantangan: ${label}`);
+  }
+  if (adaLain) {
+    const labelLain = pantanganLainDicek.map(kapitalAwal).join(", ");
+    bagian.push(`Pantangan lainnya (dicek AI, tetap baca bahannya): ${labelLain}`);
+  }
+  return bagian.join(". ");
 }
 
 // Mengubah catatan penolakan pemeriksa (B4) menjadi kalimat singkat di Layar 3 (PRD C3.7).

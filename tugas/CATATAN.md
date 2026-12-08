@@ -359,3 +359,28 @@ GEMINI_MODEL_CADANGAN=gemini-3.5-flash-lite
 - GPT-OSS 120B menulis resep (20B cadangan), lalu Gemini memberi skor 1 sampai 5 untuk kombinasi bahannya; di bawah 4 dibuang. Uji 10 menu sekali panggil: 3 menu aneh bernilai 1 atau 2, 7 menu wajar bernilai 4 atau 5. Roti kecap manis pernah lolos dengan skor 3, jadi batasnya dinaikkan ke 4.
 - Layar 2 punya pilihan masakan; database tidak berubah.
 - Akun dan data pengguna tetap disimpan, tanpa tanggal penghapusan (Matthew). `/privasi` sudah disesuaikan.
+
+
+### 2026-12-08 — Gemini (Antigravity) — Isian "Lainnya" untuk alat masak dan pantangan
+
+- Dibangun:
+  - Mencatat SQL migrasi di `supabase/0003_lainnya.sql` (`alat_lain` dan `pantangan_lain` `text[] not null default '{}'`), tidak dijalankan.
+  - Memperbarui skema `Profil`, `AlatResep` (`"lainnya"` hanya untuk alat di resep, bukan di profil), `ResepAI`, dan `ResepTampil` (`alat_lain_dipakai`, `pantangan_lain_dicek` default `[]`) di `lib/kontrak.ts`. Profil lama tanpa dua kolom baru tetap terbaca, batas maksimal 3 isi per kolom, dan profil sah bila `alat.length + alat_lain.length >= 1`.
+  - Membaca dan menyimpan `alat_lain` dan `pantangan_lain` dari database di `app/api/racik-resep/route.ts`, `lib/klien/data-akun.ts`, `app/(aplikasi)/profil-awal/page.tsx`, `app/(aplikasi)/racik/page.tsx`, dan `app/(aplikasi)/racik/cek/page.tsx`. "Hapus data saya" tetap menghapus seluruh baris `profil` sehingga kedua kolom ikut terhapus.
+  - Penulis resep (`lib/inti/instruksi.ts`, `lib/inti/racik-resep.ts`): `alat_lain` dan `pantangan_lain` dikirim lewat blok JSON data pengguna (`isi`), tidak dicampur ke teks instruksi; nilai `"lainnya"` hanya ditawarkan di skema resep saat `alat_lain` tidak kosong.
+  - Pemeriksa aturan pasti (`lib/inti/pemeriksa.ts`, `lib/inti/pengurut.ts`): larangan oven dilonggarkan hanya jika oven ada di `alat_lain`; `"lainnya"` di resep hanya sah bila `alat_lain` tidak kosong dan alatnya disebut di langkah; `pantangan_lain` dicek dengan `temukanKata` di nama menu, bahan, dan langkah; `urutkanResep` mengisi `alat_lain_dipakai` dan `pantangan_lain_dicek`.
+  - Penilai Gemini (`lib/inti/nilai-menu.ts`): tetap satu panggilan AI, mengirim `alat`, `alat_lain`, `pantangan`, dan `pantangan_lain`, meminta `langgar_pantangan` dan `alat_tidak_ada` (boolean) per resep. Bila salah satu `true` atau skor < 4, resep dibuang. Bila `pantangan_lain` terisi dan penilai gagal/lambat/tidak menilai resep, resep itu tidak ditampilkan dan bila tidak ada resep lolos karena penilai gagal membalas `AI_GAGAL`. Bila `pantangan_lain` kosong, perilaku saat penilai gagal tetap seperti sebelumnya.
+  - Tampilan Profil (`komponen/formulir-profil.tsx`, `lib/klien/use-formulir-profil.ts`, `komponen/layar-profil.tsx`, `komponen/ilustrasi.tsx`, `komponen/tampilan.module.css`), Layar 3 & 4 (`komponen/layar-pilihan.tsx`, `komponen/layar-detail-resep.tsx`, `lib/klien/label.ts`), dan `/privasi` (`app/privasi/page.tsx` menyebut alat masak dan pantangan juga dikirim ke Gemini saat menilai resep).
+  - Memperbarui `PRD.md` (A8, A10, B3.4, B4, C3.2, C3.3, C3.7, C3.8) dan menambah tes di `tes/kontrak.test.ts`, `tes/inti/pemeriksa.test.ts`, `tes/inti/nilai-menu.test.ts`, `tes/inti/racik-resep.test.ts`, `tes/api/racik-resep.test.ts`, `tes/klien/data-akun.test.ts`, `tes/klien/label.test.ts`, dan `tes/klien/layar-polos.test.ts`.
+- Yang dicek:
+  - `npm.cmd run lint`: lolos (0 error, 0 warning).
+  - `npm.cmd test`: 23 file, 231 tes lolos.
+  - `npx.cmd tsc --noEmit`: lolos (0 error).
+  - `npm.cmd run build`: lolos (15 rute, TypeScript bersih; build dijalankan dengan akses jaringan untuk mengambil font Figtree).
+- Belum yakin:
+  - Di `komponen/formulir-profil.tsx`, mematikan tombol/centang "Lainnya" langsung mengosongkan daftar `alat_lain` / `pantangan_lain` di state formulir; cek apakah perilaku itu yang diinginkan atau lebih baik menyimpan sementara di state sampai tombol Simpan ditekan.
+  - Di `komponen/formulir-profil.tsx`, kartu "Lainnya" menjadi kartu ke-7 pada grid 3 kolom (`gridAlat`), sehingga tampil sendiri di baris ke-3. Perlu dilihat langsung di layar 360 px saat login.
+  - Pencocokan `alatLainDiLangkah` memakai `memuatKata(sederhanakan(teks), namaAlat)` yang bergantung pada AI menyebut nama alat yang mirip (mis. "oven" di langkah); bila pengguna menulis frasa panjang atau singkatan tidak biasa (mis. "otang"), AI mungkin menulis "oven tangkring" dan ditolak aturan `"alat: Lainnya"`.
+  - Belum diuji dengan panggilan Groq/Gemini sungguhan dan belum dicek visual di browser untuk halaman di balik login.
+- File yang diubah: `supabase/0003_lainnya.sql`, `lib/kontrak.ts`, `lib/inti/pemeriksa.ts`, `lib/inti/instruksi.ts`, `lib/inti/nilai-menu.ts`, `lib/inti/racik-resep.ts`, `lib/inti/pengurut.ts`, `app/api/racik-resep/route.ts`, `lib/klien/data-akun.ts`, `lib/klien/label.ts`, `lib/klien/use-formulir-profil.ts`, `komponen/ilustrasi.tsx`, `komponen/formulir-profil.tsx`, `komponen/layar-profil.tsx`, `komponen/layar-pilihan.tsx`, `komponen/layar-detail-resep.tsx`, `komponen/tampilan.module.css`, `app/(aplikasi)/profil-awal/page.tsx`, `app/(aplikasi)/racik/page.tsx`, `app/(aplikasi)/racik/cek/page.tsx`, `app/privasi/page.tsx`, `PRD.md`, `tugas/CATATAN.md`, `tes/kontrak.test.ts`, `tes/inti/pemeriksa.test.ts`, `tes/inti/nilai-menu.test.ts`, `tes/inti/racik-resep.test.ts`, `tes/api/racik-resep.test.ts`, `tes/klien/data-akun.test.ts`, `tes/klien/label.test.ts`, `tes/klien/layar-polos.test.ts`.
+- Review Claude (2026-12-08): isian Lainnya yang belum ditekan Tambah ikut tersimpan; "wajan" atau "kompor portable" di alat_lain dihitung sebagai alat yang dimiliki. 232 tes lolos. Panggilan AI sungguhan dan tampilan setelah login belum dicoba.

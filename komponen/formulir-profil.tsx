@@ -2,23 +2,34 @@
 
 // Formulir profil bersama untuk /profil-awal dan tab /profil (PRD C3.3, C3.10, C6.6, DESIGN.md).
 import { useRouter } from "next/navigation";
-import type { FormEvent } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
 import { BAHAN_DASAR_BAWAAN } from "../lib/klien/data-akun";
 import {
   DAFTAR_ALAT,
   DAFTAR_PANTANGAN,
   LABEL_ALAT_PENDEK,
+  MAKS_ISIAN_LAINNYA,
   kapitalAwal,
 } from "../lib/klien/label";
 import { useFormulirProfil } from "../lib/klien/use-formulir-profil";
 import type { Alat, Pantangan, Profil } from "../lib/kontrak";
-import { IkonCentang } from "./ikon";
+import { IkonCentang, IkonSilang } from "./ikon";
 import { IlustrasiAlat } from "./ilustrasi";
 import gaya from "./tampilan.module.css";
 
+const noop = () => {};
+
 export type PropertiTampilanFormulirProfil = {
   alat: readonly Alat[];
+  alatLain?: readonly string[];
+  bukaAlatLain?: boolean;
+  inputAlatLain?: string;
+  galatAlatLain?: string | null;
   pantangan: readonly Pantangan[];
+  pantanganLain?: readonly string[];
+  bukaPantanganLain?: boolean;
+  inputPantanganLain?: string;
+  galatPantanganLain?: string | null;
   bahanDasar: readonly string[];
   sedangMenyimpan: boolean;
   pesanGalat: string | null;
@@ -28,14 +39,30 @@ export type PropertiTampilanFormulirProfil = {
   teksTombol: string;
   tanpaNav?: boolean;
   onUbahAlat: (kode: Alat) => void;
+  onUbahBukaAlatLain?: () => void;
+  onUbahInputAlatLain?: (nilai: string) => void;
+  onTambahAlatLain?: () => void;
+  onHapusAlatLain?: (nama: string) => void;
   onUbahPantangan: (kode: Pantangan) => void;
+  onUbahBukaPantanganLain?: () => void;
+  onUbahInputPantanganLain?: (nilai: string) => void;
+  onTambahPantanganLain?: () => void;
+  onHapusPantanganLain?: (nama: string) => void;
   onUbahBahanDasar: (nama: string) => void;
   onKirim: (acara: FormEvent<HTMLFormElement>) => void;
 };
 
 export function TampilanFormulirProfil({
   alat,
+  alatLain = [],
+  bukaAlatLain = false,
+  inputAlatLain = "",
+  galatAlatLain = null,
   pantangan,
+  pantanganLain = [],
+  bukaPantanganLain = false,
+  inputPantanganLain = "",
+  galatPantanganLain = null,
   bahanDasar,
   sedangMenyimpan,
   pesanGalat,
@@ -45,11 +72,28 @@ export function TampilanFormulirProfil({
   teksTombol,
   tanpaNav = false,
   onUbahAlat,
+  onUbahBukaAlatLain = noop,
+  onUbahInputAlatLain = noop,
+  onTambahAlatLain = noop,
+  onHapusAlatLain = noop,
   onUbahPantangan,
+  onUbahBukaPantanganLain = noop,
+  onUbahInputPantanganLain = noop,
+  onTambahPantanganLain = noop,
+  onHapusPantanganLain = noop,
   onUbahBahanDasar,
   onKirim,
 }: PropertiTampilanFormulirProfil) {
   const daftarBahanDasar = Array.from(new Set([...BAHAN_DASAR_BAWAAN, ...bahanDasar]));
+  const alatLainAktif = bukaAlatLain || alatLain.length > 0;
+  const pantanganLainAktif = bukaPantanganLain || pantanganLain.length > 0;
+
+  function enterTambah(acara: KeyboardEvent<HTMLInputElement>, aksi: () => void) {
+    if (acara.key === "Enter") {
+      acara.preventDefault();
+      aksi();
+    }
+  }
 
   return (
     <form className={gaya.tumpukAksi} onSubmit={onKirim} noValidate>
@@ -81,7 +125,77 @@ export function TampilanFormulirProfil({
               </button>
             );
           })}
+
+          <button
+            type="button"
+            className={gaya.kartuAlat}
+            aria-pressed={alatLainAktif}
+            aria-label="Alat masak lainnya"
+            onClick={onUbahBukaAlatLain}
+          >
+            {alatLainAktif ? (
+              <span className={gaya.lencanaCentangAlat} aria-hidden="true">
+                <IkonCentang className={gaya.ikonCentangMini} strokeWidth={3.4} />
+              </span>
+            ) : null}
+            <IlustrasiAlat kode="lainnya" className={gaya.gambarAlat} />
+            <span className={gaya.labelAlat}>Lainnya</span>
+          </button>
         </div>
+
+        {alatLainAktif ? (
+          <div className={gaya.blokLainnya}>
+            <label htmlFor="input-alat-lain" className="sr-only">
+              Tambah alat masak lainnya
+            </label>
+            <div className={gaya.barisTambah}>
+              <input
+                id="input-alat-lain"
+                type="text"
+                className={gaya.inputTeks}
+                value={inputAlatLain}
+                maxLength={45}
+                placeholder="Misalnya oven atau blender"
+                autoComplete="off"
+                disabled={alatLain.length >= MAKS_ISIAN_LAINNYA}
+                onChange={(acara) => onUbahInputAlatLain(acara.target.value)}
+                onKeyDown={(acara) => enterTambah(acara, onTambahAlatLain)}
+              />
+              <button
+                type="button"
+                className={gaya.tombolSekunder}
+                disabled={alatLain.length >= MAKS_ISIAN_LAINNYA}
+                onClick={onTambahAlatLain}
+              >
+                Tambah
+              </button>
+            </div>
+
+            {galatAlatLain ? (
+              <p className={gaya.pesanGalat} role="alert">
+                {galatAlatLain}
+              </p>
+            ) : null}
+
+            {alatLain.length > 0 ? (
+              <ul className={gaya.daftarIsianLain} aria-label="Daftar alat masak lainnya">
+                {alatLain.map((nama) => (
+                  <li key={nama}>
+                    <button
+                      type="button"
+                      className={gaya.tombolHapusIsian}
+                      aria-label={`Hapus alat ${nama}`}
+                      onClick={() => onHapusAlatLain(nama)}
+                    >
+                      <span>{kapitalAwal(nama)}</span>
+                      <IkonSilang className={gaya.ikonKecil} strokeWidth={2.4} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
 
         {alasanBelumBoleh ? (
           <p className={gaya.pesanGalat} role="alert">
@@ -117,7 +231,77 @@ export function TampilanFormulirProfil({
               </label>
             );
           })}
+
+          <label
+            className={`${gaya.labelCentang} ${pantanganLainAktif ? gaya.labelCentangAktif : ""}`}
+          >
+            <input
+              type="checkbox"
+              className={gaya.kotakCentangAsli}
+              checked={pantanganLainAktif}
+              onChange={onUbahBukaPantanganLain}
+            />
+            <span>Lainnya</span>
+          </label>
         </div>
+
+        {pantanganLainAktif ? (
+          <div className={gaya.blokLainnya}>
+            <label htmlFor="input-pantangan-lain" className="sr-only">
+              Tambah pantangan lainnya
+            </label>
+            <div className={gaya.barisTambah}>
+              <input
+                id="input-pantangan-lain"
+                type="text"
+                className={gaya.inputTeks}
+                value={inputPantanganLain}
+                maxLength={45}
+                placeholder="Tulis singkat, misalnya jamur atau pedas"
+                autoComplete="off"
+                disabled={pantanganLain.length >= MAKS_ISIAN_LAINNYA}
+                onChange={(acara) => onUbahInputPantanganLain(acara.target.value)}
+                onKeyDown={(acara) => enterTambah(acara, onTambahPantanganLain)}
+              />
+              <button
+                type="button"
+                className={gaya.tombolSekunder}
+                disabled={pantanganLain.length >= MAKS_ISIAN_LAINNYA}
+                onClick={onTambahPantanganLain}
+              >
+                Tambah
+              </button>
+            </div>
+
+            <p className={gaya.pesanRedup}>
+              Dicek AI dan bisa salah. Kalau alergi, tetap baca bahannya.
+            </p>
+
+            {galatPantanganLain ? (
+              <p className={gaya.pesanGalat} role="alert">
+                {galatPantanganLain}
+              </p>
+            ) : null}
+
+            {pantanganLain.length > 0 ? (
+              <ul className={gaya.daftarIsianLain} aria-label="Daftar pantangan lainnya">
+                {pantanganLain.map((nama) => (
+                  <li key={nama}>
+                    <button
+                      type="button"
+                      className={gaya.tombolHapusIsian}
+                      aria-label={`Hapus pantangan ${nama}`}
+                      onClick={() => onHapusPantanganLain(nama)}
+                    >
+                      <span>{kapitalAwal(nama)}</span>
+                      <IkonSilang className={gaya.ikonKecil} strokeWidth={2.4} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
       </fieldset>
 
       <fieldset className={`${gaya.fieldsetBersih} ${gaya.seksi}`}>
@@ -195,7 +379,15 @@ export function FormulirProfil({
   return (
     <TampilanFormulirProfil
       alat={state.alat}
+      alatLain={state.alatLain}
+      bukaAlatLain={state.bukaAlatLain}
+      inputAlatLain={state.inputAlatLain}
+      galatAlatLain={state.galatAlatLain}
       pantangan={state.pantangan}
+      pantanganLain={state.pantanganLain}
+      bukaPantanganLain={state.bukaPantanganLain}
+      inputPantanganLain={state.inputPantanganLain}
+      galatPantanganLain={state.galatPantanganLain}
       bahanDasar={state.bahanDasar}
       sedangMenyimpan={state.sedangMenyimpan}
       pesanGalat={state.pesanGalat}
@@ -205,7 +397,15 @@ export function FormulirProfil({
       teksTombol={mode === "awal" ? "Simpan dan mulai racik" : "Simpan profil"}
       tanpaNav={mode === "awal"}
       onUbahAlat={state.ubahAlat}
+      onUbahBukaAlatLain={state.ubahBukaAlatLain}
+      onUbahInputAlatLain={state.ubahInputAlatLain}
+      onTambahAlatLain={state.tambahAlatLain}
+      onHapusAlatLain={state.hapusAlatLain}
       onUbahPantangan={state.ubahPantangan}
+      onUbahBukaPantanganLain={state.ubahBukaPantanganLain}
+      onUbahInputPantanganLain={state.ubahInputPantanganLain}
+      onTambahPantanganLain={state.tambahPantanganLain}
+      onHapusPantanganLain={state.hapusPantanganLain}
       onUbahBahanDasar={state.ubahBahanDasar}
       onKirim={state.kirim}
     />

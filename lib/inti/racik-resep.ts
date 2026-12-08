@@ -1,7 +1,7 @@
 // Pembuat resep (PRD B3.4 langkah 3 sampai 7): minta ke AI, periksa dengan aturan pasti, minta ulang yang kurang, urutkan.
 import { z } from "zod";
-import { Alat, ResepAI, RiwayatRingkas, type JawabanRacik } from "../kontrak";
-import { panggilAI, type HasilAI, type PemanggilModel } from "./ai";
+import { AlatResep, ResepAI, RiwayatRingkas, type Alat, type JawabanRacik } from "../kontrak";
+import { GalatAI, panggilAI, type HasilAI, type PemanggilModel } from "./ai";
 import { buatInstruksiRacik } from "./instruksi";
 import type { PenilaiMenu } from "./nilai-menu";
 import { bersihkanTeks, normalisasiNama, type AturanBahan } from "./normalisasi";
@@ -35,10 +35,11 @@ export function ringkasRiwayat(baris: BarisRiwayat[]): RiwayatRingkas[] {
 
 const PenilaianBahan = z.object({ nama: z.string(), lazim_dimasak: z.boolean() });
 
-function buatSkema(jumlah: number, alat: Alat[]) {
-  // AI hanya ditawari alat di profil. Zod tetap menerima alat lain, supaya satu resep yang melanggar
-  // ditolak dan dicatat pemeriksa, bukan membuat seluruh jawaban dianggap rusak.
-  const resep = ResepAI.extend({ alat: z.array(Alat.meta({ enum: alat })) });
+function buatSkema(jumlah: number, alat: Alat[], punyaAlatLain: boolean) {
+  // AI hanya ditawari alat di profil (+ "lainnya" bila alat_lain tidak kosong). Zod tetap menerima nilai AlatResep lain,
+  // supaya satu resep yang melanggar ditolak dan dicatat pemeriksa, bukan membuat seluruh jawaban dianggap rusak.
+  const alatDitawarkan: AlatResep[] = punyaAlatLain ? [...alat, "lainnya"] : [...alat];
+  const resep = ResepAI.extend({ alat: z.array(AlatResep.meta({ enum: alatDitawarkan })) });
   return z.object({ penilaian_bahan: z.array(PenilaianBahan), resep: z.array(resep).max(jumlah) });
 }
 
@@ -76,6 +77,9 @@ export async function racikResep(opsi: OpsiRacikResep): Promise<JawabanRacik> {
   let modelUtama = opsi.modelUtama;
   let percobaan = 0;
 
+  const alatLain = (konteks.alat_lain ?? []).map((a) => bersihkanTeks(a, 40));
+  const pantanganLain = (konteks.pantangan_lain ?? []).map((p) => bersihkanTeks(p, 40));
+
   while (lolos.length < JUMLAH_RESEP && percobaan < MAKS_PERCOBAAN) {
     percobaan++;
     const jumlah = JUMLAH_RESEP - lolos.length;
@@ -88,10 +92,12 @@ export async function racikResep(opsi: OpsiRacikResep): Promise<JawabanRacik> {
         isi: {
           bahan: konteks.bahan,
           bahan_dasar: konteks.bahan_dasar,
+          alat_lain: alatLain,
+          pantangan_lain: pantanganLain,
           menu_dihindari: [...menuMingguIni, ...[...lolos.map((resep) => resep.nama_menu), ...menuAneh].map((nama) => bersihkanTeks(nama))],
           pelanggaran_sebelumnya: [...ditolak.keys()].map((alasan) => bersihkanTeks(alasan)),
         },
-        skema: buatSkema(jumlah, konteks.alat),
+        skema: buatSkema(jumlah, konteks.alat, alatLain.length > 0),
         panggilModel: opsi.panggilModel,
         signal,
       });
@@ -113,7 +119,14 @@ export async function racikResep(opsi: OpsiRacikResep): Promise<JawabanRacik> {
       if (alasan.size === 0) lolosAturan.push(resep);
       for (const teks of alasan) ditolak.set(teks, (ditolak.get(teks) ?? 0) + 1);
     }
-    const enak = opsi.nilaiMenu ? await opsi.nilaiMenu(lolosAturan, signal) : lolosAturan;
+    let enak: ResepAI[];
+    try {
+      enak = opsi.nilaiMenu ? await opsi.nilaiMenu(lolosAturan, signal, konteks) : lolosAturan;
+    } catch (galat) {
+      // Saat pantangan_lain terisi dan penilai gagal: kalau belum ada resep lolos, balas AI_GAGAL.
+      if (lolos.length === 0) throw galat instanceof GalatAI ? galat : new GalatAI("AI_GAGAL");
+      break;
+    }
     lolos.push(...enak);
     menuAneh.push(...lolosAturan.filter((resep) => !enak.includes(resep)).map((resep) => resep.nama_menu));
     // Tidak ada bahan yang layak, atau menu wajarnya tetap kurang setelah diminta sekali lagi: jangan paksa AI

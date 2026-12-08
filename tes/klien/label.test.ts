@@ -11,6 +11,7 @@ import {
   teksDitolak,
   teksHampirBusuk,
   teksHasilCekPantangan,
+  validasiIsianLainnya,
   validasiTambahBahan,
 } from "../../lib/klien/label";
 import type { ItemBahanCek } from "../../lib/klien/sesi-racik";
@@ -98,6 +99,7 @@ describe("lib/klien/label", () => {
 
   it("memformat status bahan, hampir busuk, pantangan, penolakan, dan tanggal dengan jelas", () => {
     expect(ringkasanAlatResep(["kompor", "teflon"])).toBe("Kompor, Teflon");
+    expect(ringkasanAlatResep(["kompor", "lainnya"], ["oven"])).toBe("Kompor, Oven");
     expect(ringkasanStatusBahan({ pengganti: [] })).toBe("Semua bahan ada");
     expect(
       ringkasanStatusBahan({ pengganti: [{ nama: "gula", menggantikan: "kaldu bubuk" }] }),
@@ -112,6 +114,21 @@ describe("lib/klien/label", () => {
     expect(teksHasilCekPantangan(["seafood", "kacang_tanah"])).toBe(
       "Lolos cek pantangan: Seafood, Kacang tanah",
     );
+    expect(teksHasilCekPantangan(["seafood"], ["jamur", "pedas"])).toBe(
+      "Lolos cek pantangan: Seafood. Pantangan lainnya (dicek AI, tetap baca bahannya): Jamur, Pedas",
+    );
+    expect(teksHasilCekPantangan([], ["pedas"])).toBe(
+      "Pantangan lainnya (dicek AI, tetap baca bahannya): Pedas",
+    );
+
+    expect(validasiIsianLainnya("oven", ["blender", "kukusan", "pemanggang"], "alat")).toEqual({
+      sah: false,
+      pesan: "Maksimal 3 isian lainnya.",
+    });
+    expect(validasiIsianLainnya("  OVEN ", ["oven"], "alat")).toEqual({
+      sah: false,
+      pesan: "Oven sudah ada di daftar.",
+    });
 
     expect(
       teksDitolak([

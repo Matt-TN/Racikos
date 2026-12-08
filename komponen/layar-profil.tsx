@@ -46,7 +46,9 @@ export function TampilanLayarProfil({
       <header className={gaya.kepalaAtas}>
         <h1 className={gaya.judulHalaman}>Profil dapur</h1>
         {statusMuat === "siap" && profil ? (
-          <span className={gaya.penghitung}>{profil.alat.length} alat</span>
+          <span className={gaya.penghitung}>
+            {profil.alat.length + profil.alat_lain.length} alat
+          </span>
         ) : null}
       </header>
 

@@ -9,7 +9,7 @@ export default async function HalamanCekBahan() {
   const supabase = await buatKlienServer();
   const { data: profil, error } = await supabase
     .from("profil")
-    .select("alat, pantangan, bahan_dasar")
+    .select("alat, alat_lain, pantangan, pantangan_lain, bahan_dasar")
     .maybeSingle();
 
   if (error) {

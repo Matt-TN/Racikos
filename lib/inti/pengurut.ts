@@ -1,7 +1,7 @@
 // Skor, rotasi 7 hari, dan urutan resep (B5). Waktu sekarang diberikan sebagai parameter supaya bisa dites.
 import type { BahanFinal, ResepAI, ResepTampil, RiwayatRingkas } from "@/lib/kontrak";
 import { kunciNama, normalisasiNama, type AturanBahan } from "./normalisasi";
-import type { KonteksRacik } from "./pemeriksa";
+import { alatLainDiLangkah, type KonteksRacik } from "./pemeriksa";
 import { hitungPreferensi } from "./preferensi";
 
 export const TUJUH_HARI_MS = 7 * 24 * 60 * 60 * 1000;
@@ -36,7 +36,7 @@ function miripMingguIni(
 // yang tidak mirip menu minggu ini, lalu skor tertinggi, lalu waktu tercepat. Kalau masih seri, urutan masukan tetap.
 export function urutkanResep(
   resepLolos: ResepAI[],
-  konteks: Pick<KonteksRacik, "bahan" | "pantangan">,
+  konteks: Pick<KonteksRacik, "bahan" | "pantangan" | "alat_lain" | "pantangan_lain">,
   riwayat: RiwayatRingkas[],
   alias: AturanBahan["alias"],
   sekarang: Date,
@@ -53,7 +53,9 @@ export function urutkanResep(
         mirip_minggu_ini: miripMingguIni(resep, riwayat, alias, sekarang),
         hampir_busuk_terpakai: terpakai,
         pengganti,
+        alat_lain_dipakai: alatLainDiLangkah(resep.langkah, konteks.alat_lain ?? []),
         pantangan_dicek: konteks.pantangan,
+        pantangan_lain_dicek: konteks.pantangan_lain ?? [],
       };
     })
     .sort(

@@ -24,8 +24,13 @@ export const LABEL_PANTANGAN: Record<Pantangan, string> = {
   alkohol: "Alkohol masak",
 };
 
-// Alat dan pantangan dari profil, bahan dan bahan dasar yang tercentang dari permintaan
-export type KonteksRacik = Pick<Profil, "alat" | "pantangan"> & PermintaanRacik;
+// Alat dan pantangan dari profil (termasuk isian lainnya), bahan dan bahan dasar yang tercentang dari permintaan
+export type KonteksRacik = {
+  alat: Profil["alat"];
+  alat_lain?: Profil["alat_lain"];
+  pantangan: Profil["pantangan"];
+  pantangan_lain?: Profil["pantangan_lain"];
+} & PermintaanRacik;
 
 // Kata kunci dicari juga di dalam kata lain, supaya "ikannya", "bakmi", dan "Indomie" tertangkap.
 // Akibatnya kata biasa ikut kena ("ikan" ada di "sajikan"). Hanya kata di daftar ini yang dibebaskan,
@@ -110,19 +115,48 @@ const SEBUTAN_ALAT: Record<Alat, string[]> = {
   microwave: ["microwave", "mikrowave"],
 };
 
+// Mengembalikan nama alat dari alat_lain yang benar-benar disebut di langkah resep.
+export function alatLainDiLangkah(langkah: readonly string[], alatLain: readonly string[]): string[] {
+  if (alatLain.length === 0) return [];
+  const langkahBersih = langkah.map((teks) => sederhanakan(teks));
+  return alatLain.filter((namaAlat) => {
+    const kunci = sederhanakan(namaAlat);
+    if (!kunci) return false;
+    return langkahBersih.some((teks) => {
+      const target =
+        kunci === "oven" ? teks.replace(/mi[ck]rowave oven|oven mi[ck]rowave/g, "") : teks;
+      return memuatKata(target, namaAlat);
+    });
+  });
+}
+
 function cekAlat(resep: ResepAI, konteks: KonteksRacik): string[] {
+  const alatLain = konteks.alat_lain ?? [];
   // Wadah di dalam rice cooker bukan panci, jadi "panci rice cooker" dibaca sebagai "rice cooker"
   const langkah = resep.langkah.map((teks) =>
     sederhanakan(teks).replace(/panci (bagian )?(dalam )?(?=rice ?cooker|magic ?com)/g, ""),
   );
+  // "wajan" atau "kompor portable" di alat_lain berarti teflon atau kompor dimiliki
+  const dimiliki = (alat: Alat) =>
+    konteks.alat.includes(alat) ||
+    alatLain.some((nama) => SEBUTAN_ALAT[alat].some((sebutan) => memuatKata(sederhanakan(nama), sebutan)));
   const alasan = ALAT.filter(
     (alat) =>
-      !konteks.alat.includes(alat) &&
+      !dimiliki(alat) &&
       (resep.alat.includes(alat) ||
         langkah.some((teks) => SEBUTAN_ALAT[alat].some((sebutan) => memuatKata(teks, sebutan)))),
   ).map((alat) => `alat: ${LABEL_ALAT[alat]}`);
-  // Oven tidak ada di daftar alat (A9), jadi tidak ada pengguna yang bisa mengikutinya. "Microwave oven" adalah microwave.
-  const pakaiOven = langkah.some((teks) => teks.replace(/mi[ck]rowave oven|oven mi[ck]rowave/g, "").includes("oven"));
+
+  // Nilai "lainnya" hanya sah kalau profil punya alat_lain dan alatnya disebut di langkah.
+  if (resep.alat.includes("lainnya") && alatLainDiLangkah(resep.langkah, alatLain).length === 0) {
+    alasan.push("alat: Lainnya");
+  }
+
+  // Oven dilarang kecuali ada di alat_lain profil. "Microwave oven" adalah microwave.
+  const punyaOven = alatLain.some((nama) => memuatKata(sederhanakan(nama), "oven"));
+  const pakaiOven =
+    !punyaOven &&
+    langkah.some((teks) => teks.replace(/mi[ck]rowave oven|oven mi[ck]rowave/g, "").includes("oven"));
   return pakaiOven ? [...alasan, "alat: Oven"] : alasan;
 }
 
@@ -153,7 +187,7 @@ function cekPantangan(resep: ResepAI, konteks: KonteksRacik, aturan: AturanBahan
     ...resep.bahan.flatMap((bahan) => [bahan.nama, bahan.takaran]),
     ...resep.langkah,
   ];
-  return konteks.pantangan.flatMap((pantangan) => {
+  const alasanBawaan = konteks.pantangan.flatMap((pantangan) => {
     const kataKunci = aturan.kamus_alergen
       .filter((entri) => entri.kelompok === pantangan)
       .flatMap((entri) => entri.kata_kunci);
@@ -165,6 +199,20 @@ function cekPantangan(resep: ResepAI, konteks: KonteksRacik, aturan: AturanBahan
     }
     return [];
   });
+
+  // Aturan pasti untuk pantangan_lain: tolak kalau kata itu muncul di nama menu, bahan, atau langkah.
+  const alasanLain = (konteks.pantangan_lain ?? []).flatMap((pantangan) => {
+    for (const teks of semuaTeks) {
+      const kata = temukanKata(teks, [pantangan], aturan.alias);
+      if (kata) {
+        const rapi = bersihkanTeks(pantangan, 40);
+        return [`pantangan ${rapi}: ${bersihkanTeks(kata, 40)}`];
+      }
+    }
+    return [];
+  });
+
+  return [...alasanBawaan, ...alasanLain];
 }
 
 // "Matang" di frasa ini bukan petunjuk bahwa bahan hewaninya sudah matang

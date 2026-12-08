@@ -91,7 +91,11 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
     const htmlUbah = renderToStaticMarkup(
       createElement(TampilanFormulirProfil, {
         alat: ["rice_cooker", "teflon"],
+        alatLain: ["oven"],
+        bukaAlatLain: true,
         pantangan: ["seafood"],
+        pantanganLain: ["jamur"],
+        bukaPantanganLain: true,
         bahanDasar: ["garam", "minyak goreng"],
         sedangMenyimpan: false,
         pesanGalat: null,
@@ -107,6 +111,11 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
     );
     expect(htmlUbah).toContain("Profil tersimpan.");
     expect(htmlUbah).toContain("Seafood (udang, kepiting, kerang, cumi)");
+    expect(htmlUbah).toContain("Misalnya oven atau blender");
+    expect(htmlUbah).toContain("Tulis singkat, misalnya jamur atau pedas");
+    expect(htmlUbah).toContain("Dicek AI dan bisa salah. Kalau alergi, tetap baca bahannya.");
+    expect(htmlUbah).toContain("Oven");
+    expect(htmlUbah).toContain("Jamur");
   });
 
   it("mencakup semua keadaan C6.6 untuk Layar 1 Foto dan memisahkan input kamera dan galeri", () => {
@@ -475,7 +484,13 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
         { toko },
         createElement(TampilanLayarProfil, {
           statusMuat: "siap",
-          profil: { alat: ["kompor"], pantangan: [], bahan_dasar: ["garam"] },
+          profil: {
+            alat: ["kompor"],
+            alat_lain: [],
+            pantangan: [],
+            pantangan_lain: [],
+            bahan_dasar: ["garam"],
+          },
           galatMuat: null,
           statusHapus: "konfirmasi",
           galatHapus: null,

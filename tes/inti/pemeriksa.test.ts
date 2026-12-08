@@ -87,6 +87,34 @@ describe("alat yang disebut di langkah (PRD B9 tes 2)", () => {
   it("menyebut alat yang sama satu kali saja", () => {
     expect(periksa({ alat: ["microwave"], langkah: ["Buka microwave."] })).toEqual(["alat: Microwave"]);
   });
+
+  it("oven ditolak tanpa alat_lain, tetapi lolos bila ada di alat_lain dan disebut di langkah", () => {
+    expect(periksa({ alat: ["lainnya"], langkah: ["Panggang bayam di oven 10 menit."] })).toEqual([
+      "alat: Lainnya",
+      "alat: Oven",
+    ]);
+    expect(
+      periksa(
+        { alat: ["lainnya"], langkah: ["Panggang bayam di oven 10 menit."] },
+        { alat: [], alat_lain: ["oven"] },
+      ),
+    ).toEqual([]);
+    // "lainnya" tetap ditolak kalau alat_lain tidak disebut di langkah.
+    expect(
+      periksa(
+        { alat: ["lainnya"], langkah: ["Aduk bayam sampai rata."] },
+        { alat: [], alat_lain: ["oven"] },
+      ),
+    ).toEqual(["alat: Lainnya"]);
+  });
+
+  it("wajan di alat_lain dihitung sebagai teflon, tetapi tidak sebagai kompor", () => {
+    const langkah = ["Tumis bayam di wajan sampai layu."];
+    expect(periksa({ alat: ["lainnya"], langkah }, { alat: [], alat_lain: ["wajan"] })).toEqual([]);
+    expect(
+      periksa({ alat: ["lainnya"], langkah: [...langkah, "Matikan kompor."] }, { alat: [], alat_lain: ["wajan"] }),
+    ).toEqual(["alat: Kompor"]);
+  });
 });
 
 describe("ketersediaan bahan (PRD B9 tes 3)", () => {
@@ -164,6 +192,22 @@ describe("pantangan (PRD B9 tes 4)", () => {
 
   it("gagal keras kalau kamus tidak punya kelompok pantangan itu", () => {
     expect(() => periksa({}, { pantangan: ["babi"] })).toThrow("babi");
+  });
+
+  it('menolak pantangan_lain seperti "jamur" di nama menu, bahan, atau langkah', () => {
+    const tanpaJamur: Partial<KonteksRacik> = {
+      pantangan_lain: ["jamur"],
+      bahan: [
+        { nama: "bayam", hampir_busuk: false },
+        { nama: "jamur tiram", hampir_busuk: false },
+      ],
+    };
+    expect(periksa({ nama_menu: "Tumis jamur bayam" }, tanpaJamur)).toEqual(["pantangan jamur: jamur"]);
+    expect(periksa({ bahan: [bahan("jamur tiram")] }, tanpaJamur)).toEqual(["pantangan jamur: jamur"]);
+    expect(periksa({ langkah: ["Masukkan irisan jamurnya lalu tumis."] }, tanpaJamur)).toEqual([
+      "pantangan jamur: jamur",
+    ]);
+    expect(periksa({}, tanpaJamur)).toEqual([]);
   });
 });
 

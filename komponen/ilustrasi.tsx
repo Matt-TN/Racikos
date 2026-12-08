@@ -227,8 +227,17 @@ export function IlustrasiBahan({ nama, className }: { nama: string; className?: 
   }
 }
 
-export function IlustrasiAlat({ kode, className }: { kode: Alat; className?: string }) {
+export function IlustrasiAlat({ kode, className }: { kode: Alat | "lainnya"; className?: string }) {
   switch (kode) {
+    case "lainnya":
+      return (
+        <svg className={className} viewBox="0 0 48 48" aria-hidden="true">
+          <ellipse cx="24" cy="41.5" rx="14" ry="2.8" fill="#E3DBD0" />
+          <rect x="10" y="16" width="28" height="22" rx="6" fill="#E4DDD2" stroke="#C5BDB1" strokeWidth="1.2" />
+          <path d="M18 16v-3a6 6 0 0 1 12 0v3" stroke="#5B554E" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+          <path d="M24 22v10M19 27h10" stroke="#5B554E" strokeWidth="2.8" strokeLinecap="round" />
+        </svg>
+      );
     case "rice_cooker":
       return (
         <svg className={className} viewBox="0 0 48 48" aria-hidden="true">

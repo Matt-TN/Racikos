@@ -82,6 +82,8 @@ describe("racikResep (PRD B3.4)", () => {
         { nama: "bayam", hampir_busuk: true },
       ],
       bahan_dasar: ["garam"],
+      alat_lain: [],
+      pantangan_lain: [],
       menu_dihindari: ["Nasi kuning"],
       pelanggaran_sebelumnya: [],
     });
@@ -196,6 +198,86 @@ describe("racikResep (PRD B3.4)", () => {
     const kuota = Object.assign(new Error("kuota"), { status: 429 });
     const ai = aiPalsu().mockResolvedValueOnce(jawab(pakaiMicrowave)).mockRejectedValue(kuota);
     await expect(racik(ai)).rejects.toMatchObject({ kode: "KUOTA_HABIS" });
+  });
+
+  it("mengirim alat_lain dan pantangan_lain di blok JSON, mendukung oven via lainnya, dan membalas AI_GAGAL bila penilai gagal saat pantangan_lain terisi", async () => {
+    const panggangOven = resep("Tempe panggang oven", {
+      alat: ["lainnya"],
+      langkah: ["Panggang tempe di oven sampai kecokelatan."],
+    });
+    const pedas = resep("Tempe cabai rawit");
+    const jamur = resep("Tumis jamur tempe");
+    const ai = aiPalsu().mockResolvedValue(jawab(panggangOven, pedas, jamur));
+    const penilai = vi.fn<PenilaiMenu>(async (daftar) =>
+      // Penilai hanya melihat resep yang sudah lolos aturan (jamur tidak pernah sampai ke penilai).
+      daftar.filter((r) => r.nama_menu !== "Tempe cabai rawit"),
+    );
+
+    const hasil = await racikResep({
+      konteks: {
+        alat: ["teflon"],
+        alat_lain: ["oven"],
+        pantangan: ["seafood"],
+        pantangan_lain: ["jamur", "pedas"],
+        bahan: [{ nama: "tempe", hampir_busuk: false }],
+        bahan_dasar: ["garam"],
+      },
+      riwayat: [],
+      aturan,
+      modelUtama: "utama",
+      panggilModel: ai,
+      nilaiMenu: penilai,
+      signal: new AbortController().signal,
+      sekarang,
+    });
+
+    const panggilanPertama = ai.mock.calls[0][0];
+    expect(panggilanPertama.instruksi).not.toMatch(/oven|jamur|pedas/);
+    expect(panggilanPertama.isi).toMatchObject({
+      alat_lain: ["oven"],
+      pantangan_lain: ["jamur", "pedas"],
+    });
+    expect(panggilanPertama.skemaJson).toMatchObject({
+      properties: {
+        resep: { items: { properties: { alat: { items: { enum: ["teflon", "lainnya"] } } } } },
+      },
+    });
+    // Jamur ditolak aturan pasti sebelum penilai dipanggil.
+    expect(penilai.mock.calls[0][0].map((r) => r.nama_menu)).toEqual([
+      "Tempe panggang oven",
+      "Tempe cabai rawit",
+    ]);
+    expect(hasil.resep[0]).toMatchObject({
+      nama_menu: "Tempe panggang oven",
+      alat_lain_dipakai: ["oven"],
+      pantangan_lain_dicek: ["jamur", "pedas"],
+    });
+    expect(hasil.ditolak).toContainEqual(expect.objectContaining({ alasan: "pantangan jamur: jamur" }));
+
+    // Kalau penilai gagal saat pantangan_lain terisi dan belum ada resep lolos -> AI_GAGAL.
+    const aiBaru = aiPalsu().mockResolvedValueOnce(jawab(panggangOven));
+    const penilaiGagal: PenilaiMenu = async () => {
+      throw new Error("penilai gagal");
+    };
+    await expect(
+      racikResep({
+        konteks: {
+          alat: ["teflon"],
+          alat_lain: ["oven"],
+          pantangan: [],
+          pantangan_lain: ["pedas"],
+          bahan: [{ nama: "tempe", hampir_busuk: false }],
+          bahan_dasar: ["garam"],
+        },
+        riwayat: [],
+        aturan,
+        modelUtama: "utama",
+        panggilModel: aiBaru,
+        nilaiMenu: penilaiGagal,
+        signal: new AbortController().signal,
+        sekarang,
+      }),
+    ).rejects.toMatchObject({ kode: "AI_GAGAL" });
   });
 });
 

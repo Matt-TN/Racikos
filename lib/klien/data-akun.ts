@@ -1,7 +1,7 @@
 // Baca dan simpan profil serta riwayat masak di Supabase dari browser (PRD A10, C3.3, C3.8, C3.9).
 // Semua permintaan memakai klien browser dengan sesi pengguna, jadi RLS tetap berlaku.
 import { z } from "zod";
-import { JenisMasakan, Profil } from "../kontrak";
+import { JenisMasakan, Profil, type ProfilMasukan } from "../kontrak";
 import { buatKlienBrowser } from "../supabase/browser";
 
 // Daftar bahan dasar bawaan yang tercentang di profil awal (PRD A9).
@@ -74,7 +74,7 @@ export async function bacaProfil(klien?: KlienDataAkun): Promise<Profil | null> 
   const supabase = ambilKlien(klien);
   const { data, error } = await supabase
     .from("profil")
-    .select("alat, pantangan, bahan_dasar")
+    .select("alat, alat_lain, pantangan, pantangan_lain, bahan_dasar")
     .maybeSingle();
 
   if (error) {
@@ -87,7 +87,7 @@ export async function bacaProfil(klien?: KlienDataAkun): Promise<Profil | null> 
 }
 
 // Menyimpan atau memperbarui profil pengguna (satu baris per user_id lewat default auth.uid()).
-export async function simpanProfil(profil: Profil, klien?: KlienDataAkun): Promise<Profil> {
+export async function simpanProfil(profil: ProfilMasukan, klien?: KlienDataAkun): Promise<Profil> {
   const valid = Profil.safeParse(profil);
   if (!valid.success) {
     throw new Error("Data profil belum lengkap. Pilih minimal satu alat masak.");
@@ -97,7 +97,9 @@ export async function simpanProfil(profil: Profil, klien?: KlienDataAkun): Promi
   const { error } = await supabase.from("profil").upsert(
     {
       alat: valid.data.alat,
+      alat_lain: valid.data.alat_lain,
       pantangan: valid.data.pantangan,
+      pantangan_lain: valid.data.pantangan_lain,
       bahan_dasar: valid.data.bahan_dasar,
       diubah_pada: new Date().toISOString(),
     },

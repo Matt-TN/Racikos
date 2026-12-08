@@ -31,7 +31,7 @@ export async function POST(req: Request): Promise<Response> {
     const [barisProfil, barisRiwayat] = await Promise.all([
       supabase
         .from("profil")
-        .select("alat, pantangan, bahan_dasar")
+        .select("alat, alat_lain, pantangan, pantangan_lain, bahan_dasar")
         .eq("user_id", idPengguna)
         .abortSignal(signal)
         .maybeSingle(),
@@ -52,8 +52,14 @@ export async function POST(req: Request): Promise<Response> {
     const gemini = bacaKonfigGemini();
     return balas.berhasil(
       await racikResep({
-        // Bahan dasar dari permintaan (yang tercentang di Layar 2); alat dan pantangan selalu dari profil
-        konteks: { ...permintaan.data, alat: profil.data.alat, pantangan: profil.data.pantangan },
+        // Bahan dasar dari permintaan (yang tercentang di Layar 2); alat dan pantangan selalu dari profil di database
+        konteks: {
+          ...permintaan.data,
+          alat: profil.data.alat,
+          alat_lain: profil.data.alat_lain,
+          pantangan: profil.data.pantangan,
+          pantangan_lain: profil.data.pantangan_lain,
+        },
         riwayat: ringkasRiwayat(barisRiwayat.data),
         aturan: aturanBahan,
         ...model,

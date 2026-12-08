@@ -82,7 +82,9 @@ describe("lib/klien/data-akun", () => {
     });
     expect(await bacaProfil(ada.klien)).toEqual({
       alat: ["rice_cooker"],
+      alat_lain: [],
       pantangan: ["babi"],
+      pantangan_lain: [],
       bahan_dasar: [...BAHAN_DASAR_BAWAAN],
     });
     expect(ada.catatan.tabel).toEqual(["profil"]);
@@ -108,12 +110,14 @@ describe("lib/klien/data-akun", () => {
     };
 
     const tersimpan = await simpanProfil(profil, klien);
-    expect(tersimpan).toEqual(profil);
+    expect(tersimpan).toEqual({ ...profil, alat_lain: [], pantangan_lain: [] });
     expect(catatan.upsert).toHaveLength(1);
     expect(catatan.upsert[0].opsi).toEqual({ onConflict: "user_id" });
     expect(catatan.upsert[0].nilai).toMatchObject({
       alat: ["kompor", "teflon"],
+      alat_lain: [],
       pantangan: ["seafood"],
+      pantangan_lain: [],
       bahan_dasar: ["garam", "minyak goreng"],
     });
     expect(typeof catatan.upsert[0].nilai.diubah_pada).toBe("string");

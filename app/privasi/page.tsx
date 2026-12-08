@@ -46,7 +46,8 @@ export default function HalamanPrivasi() {
             Untuk membuat resep, daftar bahan, alat masak, pantangan, dan nama menu yang baru kamu
             masak dikirim ke Groq, tanpa foto dan tanpa email. Groq biasanya tidak menyimpan data
             ini, tetapi bisa mencatatnya sampai 30 hari untuk mengatasi gangguan atau
-            penyalahgunaan. Resep yang jadi lalu dinilai Gemini milik Google sebelum ditampilkan.
+            penyalahgunaan. Resep yang jadi, bersama alat masak dan pantangan di profilmu, lalu
+            dikirim ke Gemini milik Google untuk dinilai sebelum ditampilkan.
           </li>
         </ul>
       </main>

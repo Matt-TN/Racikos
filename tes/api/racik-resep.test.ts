@@ -6,6 +6,7 @@ const palsu = vi.hoisted(() => ({
   ambilIdPengguna: vi.fn(),
   bacaTabel: vi.fn(),
   panggilModel: vi.fn(),
+  panggilPenilai: vi.fn(),
 }));
 
 vi.mock("../../lib/supabase/server", () => ({
@@ -28,7 +29,7 @@ vi.mock("../../lib/supabase/server", () => ({
 }));
 vi.mock("../../lib/gemini", () => ({
   bacaKonfigGemini: () => ({ apiKey: "palsu", modelUtama: "penilai" }),
-  buatPemanggilGemini: () => async () => JSON.stringify({ penilaian: [] }),
+  buatPemanggilGemini: () => palsu.panggilPenilai,
 }));
 vi.mock("../../lib/groq", () => ({
   bacaKonfigGroq: () => ({ apiKey: "palsu", modelUtama: "utama", modelCadangan: "cadangan" }),
@@ -54,6 +55,7 @@ describe("POST /api/racik-resep (PRD B3.4, B8)", () => {
     palsu.ambilIdPengguna.mockResolvedValue("id-rahasia");
     palsu.bacaTabel.mockImplementation((tabel) => ({ data: tabel === "profil" ? profil : [], error: null }));
     palsu.panggilModel.mockReset().mockResolvedValue(JSON.stringify({ penilaian_bahan: permintaan.bahan.map(({ nama }) => ({ nama, lazim_dimasak: true })), resep: contoh.resep }));
+    palsu.panggilPenilai.mockReset().mockResolvedValue(JSON.stringify({ penilaian: [] }));
   });
 
   it("tanpa sesi: BELUM_MASUK, tanpa membaca database atau memanggil AI", async () => {
@@ -104,5 +106,17 @@ describe("POST /api/racik-resep (PRD B3.4, B8)", () => {
   it("kuota habis: 429", async () => {
     palsu.panggilModel.mockRejectedValue(Object.assign(new Error("kuota"), { status: 429 }));
     expect(await kodeGalat(await kirim(permintaan))).toEqual([429, "KUOTA_HABIS"]);
+  });
+
+  it("pantangan_lain dibaca dari profil dan penilai gagal membalas 502 AI_GAGAL", async () => {
+    palsu.bacaTabel.mockImplementation((tabel) => ({
+      data: tabel === "profil" ? { ...profil, pantangan_lain: ["pedas"] } : [],
+      error: null,
+    }));
+    palsu.panggilPenilai.mockRejectedValue(Object.assign(new Error("sibuk"), { status: 503 }));
+    expect(await kodeGalat(await kirim({ ...permintaan, pantangan_lain: [] }))).toEqual([
+      502,
+      "AI_GAGAL",
+    ]);
   });
 });

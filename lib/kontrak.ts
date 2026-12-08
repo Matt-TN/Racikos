@@ -2,6 +2,8 @@ import { z } from "zod";
 
 // Daftar tetap [usulan], lihat A9
 export const ALAT = ["rice_cooker", "kompor", "teflon", "panci", "air_fryer", "microwave"] as const;
+// Nilai "lainnya" hanya untuk alat di resep, bukan di profil (PRD A8).
+export const ALAT_RESEP = [...ALAT, "lainnya"] as const;
 export const PANTANGAN = ["telur", "ikan", "seafood", "kacang_tanah", "kacang_lain",
   "kedelai", "susu", "gandum", "babi", "alkohol"] as const;
 export const JENIS_MASAKAN = ["tumis", "goreng", "rebus", "kukus", "panggang",
@@ -10,6 +12,7 @@ export const JENIS_MASAKAN = ["tumis", "goreng", "rebus", "kukus", "panggang",
 export const SELERA = ["indonesia", "jepang", "korea", "chinese", "italia", "barat"] as const;
 
 export const Alat = z.enum(ALAT);
+export const AlatResep = z.enum(ALAT_RESEP);
 export const Pantangan = z.enum(PANTANGAN);
 export const JenisMasakan = z.enum(JENIS_MASAKAN);
 export const Selera = z.enum(SELERA);
@@ -18,12 +21,20 @@ export const Selera = z.enum(SELERA);
 export const POLA_TEKS_AMAN = /^[\p{L}\p{N} '(),.\/-]+$/u;
 export const NamaBahan = z.string().trim().min(1).max(40).regex(POLA_TEKS_AMAN);
 
-// Profil di tabel profil (A10); dibaca API dan divalidasi dengan skema ini
-export const Profil = z.object({
-  alat: z.array(Alat).min(1),
-  pantangan: z.array(Pantangan),
-  bahan_dasar: z.array(NamaBahan).max(12),
-});
+// Profil di tabel profil (A10); dibaca API dan divalidasi dengan skema ini.
+// alat_lain dan pantangan_lain default [] agar profil lama tetap terbaca.
+export const Profil = z
+  .object({
+    alat: z.array(Alat),
+    alat_lain: z.array(NamaBahan).max(3).default([]),
+    pantangan: z.array(Pantangan),
+    pantangan_lain: z.array(NamaBahan).max(3).default([]),
+    bahan_dasar: z.array(NamaBahan).max(12),
+  })
+  .refine((p) => p.alat.length + p.alat_lain.length >= 1, {
+    message: "Pilih minimal satu alat masak.",
+    path: ["alat"],
+  });
 
 // GET /api/status → { ok: true, versi: string }
 
@@ -70,12 +81,12 @@ export const BahanResep = z.object({
   sumber: z.enum(["ada", "dasar", "pengganti"]),
   menggantikan: z.string().nullable(),        // wajib diisi kalau sumber = "pengganti"
 });
-// Bentuk satu resep yang diminta dari Gemini
+// Bentuk satu resep yang diminta dari AI penulis resep
 export const ResepAI = z.object({
   nama_menu: z.string().min(1).max(80),       // batas sama dengan tabel riwayat (A10)
   waktu_menit: z.number().int().min(1).max(120),
   porsi: z.number().int(),                    // harus 1
-  alat: z.array(Alat),                        // di skema untuk Gemini dibatasi ke alat di profil
+  alat: z.array(AlatResep),                   // di skema untuk AI dibatasi ke alat di profil (+ "lainnya" bila alat_lain terisi)
   bahan: z.array(BahanResep).min(1),
   langkah: z.array(z.string()).min(1).max(10),
   bahan_utama: z.string().min(1).max(40),     // contoh "telur", "ayam", "bayam"; batas sama dengan tabel riwayat
@@ -87,7 +98,9 @@ export const ResepTampil = ResepAI.extend({
   mirip_minggu_ini: z.boolean(),
   hampir_busuk_terpakai: z.array(z.string()),
   pengganti: z.array(z.object({ nama: z.string(), menggantikan: z.string() })),
+  alat_lain_dipakai: z.array(z.string()).default([]),
   pantangan_dicek: z.array(Pantangan),
+  pantangan_lain_dicek: z.array(z.string()).default([]),
 });
 export const JawabanRacik = z.object({
   resep: z.array(ResepTampil).max(3),         // sudah urut; bisa kurang dari 3
@@ -106,11 +119,13 @@ export const Galat = z.object({
 });
 
 export type Alat = z.infer<typeof Alat>;
+export type AlatResep = z.infer<typeof AlatResep>;
 export type Pantangan = z.infer<typeof Pantangan>;
 export type JenisMasakan = z.infer<typeof JenisMasakan>;
 export type Selera = z.infer<typeof Selera>;
 export type NamaBahan = z.infer<typeof NamaBahan>;
 export type Profil = z.infer<typeof Profil>;
+export type ProfilMasukan = z.input<typeof Profil>;
 export type PermintaanKenali = z.infer<typeof PermintaanKenali>;
 export type BahanDikenali = z.infer<typeof BahanDikenali>;
 export type JawabanKenali = z.infer<typeof JawabanKenali>;
