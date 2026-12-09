@@ -70,7 +70,7 @@ export default function HalamanDepan() {
               <div>
                 <h2 className={gaya.judulLangkah}>Cek daftar</h2>
                 <p className={gaya.ketLangkah}>
-                  Jawab tanda &ldquo;Benar?&rdquo; dan tandai bahan yang hampir busuk supaya dipakai
+                  Jawab tanda &ldquo;Benar?&rdquo; dan tandai bahan yang kurang segar supaya dipakai
                   duluan.
                 </p>
               </div>

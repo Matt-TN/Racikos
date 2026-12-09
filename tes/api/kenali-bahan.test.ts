@@ -82,8 +82,8 @@ describe("POST /api/kenali-bahan (PRD B3.3, B8)", () => {
       vi.fn().mockResolvedValueOnce(
         JSON.stringify({
           bahan: [
-            { nama: "Telor!", yakin: true, tampak_hampir_busuk: false },
-            { nama: "Bayam layu", yakin: true, tampak_hampir_busuk: true },
+            { nama: "Telor!", yakin: true, kondisi: "segar" },
+            { nama: "Bayam layu", yakin: true, kondisi: "kurang_segar" },
           ],
         }),
       ),
@@ -98,8 +98,8 @@ describe("POST /api/kenali-bahan (PRD B3.3, B8)", () => {
     const sah = JawabanKenali.parse(json);
     expect(sah).toEqual({
       bahan: [
-        { nama: "telur", yakin: true, tampak_hampir_busuk: false },
-        { nama: "bayam layu", yakin: true, tampak_hampir_busuk: true },
+        { nama: "telur", yakin: true, kondisi: "segar" },
+        { nama: "bayam layu", yakin: true, kondisi: "kurang_segar" },
       ],
       model_dipakai: "model-utama-tes",
     });

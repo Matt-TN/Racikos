@@ -76,6 +76,11 @@
   font-weight: 600;
 }
 
+.subjudulBahaya {
+  color: var(--danger);
+  font-weight: 700;
+}
+
 .tombolTutup {
   width: 3rem;
   height: 3rem;

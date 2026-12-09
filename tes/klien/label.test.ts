@@ -14,10 +14,16 @@ import {
   validasiIsianLainnya,
   validasiTambahBahan,
 } from "../../lib/klien/label";
+import type { KondisiBahan } from "../../lib/kontrak";
 import type { ItemBahanCek } from "../../lib/klien/sesi-racik";
 
-function bahan(nama: string, yakin = true, hampir_busuk = false): ItemBahanCek {
-  return { id: `id-${nama}`, nama, yakin, hampir_busuk, asal: "ai" };
+function bahan(
+  nama: string,
+  yakin = true,
+  kondisi: KondisiBahan = "segar",
+  busuk_butuh_cek = false,
+): ItemBahanCek {
+  return { id: `id-${nama}`, nama, yakin, kondisi, asal: "ai", busuk_butuh_cek };
 }
 
 describe("lib/klien/label", () => {
@@ -55,6 +61,37 @@ describe("lib/klien/label", () => {
     expect(sah.boleh).toBe(true);
     expect(sah.jumlahSelainDasar).toBe(1);
     expect(sah.alasan).toBeNull();
+
+    // Bahan kurang_segar atau busuk yang belum dipilih di pop-up memblokir Cari menu.
+    const belumCekKondisi = cekBolehCariMenu(
+      [
+        bahan("selada", true, "kurang_segar", true),
+        bahan("daging sapi", true, "busuk", true),
+        bahan("telur", true, "segar", false),
+      ],
+      dasar,
+    );
+    expect(belumCekKondisi.boleh).toBe(false);
+    expect(belumCekKondisi.alasan).toContain("2 bahan");
+
+    // Setelah semua bahan di pop-up dipilih (selada dipakai duluan, daging dibuang), Cari menu aktif.
+    const sesudahCekKondisi = cekBolehCariMenu(
+      [bahan("selada", true, "kurang_segar", false), bahan("telur", true, "segar", false)],
+      dasar,
+    );
+    expect(sesudahCekKondisi.boleh).toBe(true);
+
+    // Semua bahan busuk: tidak boleh lanjut.
+    const semuaBusuk = cekBolehCariMenu([bahan("tomat", true, "busuk")], dasar);
+    expect(semuaBusuk.boleh).toBe(false);
+    expect(semuaBusuk.alasan).toContain("busuk");
+
+    // Bahan busuk dengan yakin=false tidak menghalangi bahan segar lain.
+    const campurBusuk = cekBolehCariMenu(
+      [bahan("tomat", false, "busuk"), bahan("telur", true, "segar")],
+      dasar,
+    );
+    expect(campurBusuk.boleh).toBe(true);
   });
 
   it("memvalidasi nama bahan tambahan sesuai skema NamaBahan dan batas 40 bahan", () => {
@@ -107,7 +144,7 @@ describe("lib/klien/label", () => {
 
     expect(teksHampirBusuk({ hampir_busuk_terpakai: [] })).toBeNull();
     expect(teksHampirBusuk({ hampir_busuk_terpakai: ["bayam"] })).toBe(
-      "Pakai bayam yang hampir busuk",
+      "Pakai bayam yang kurang segar",
     );
 
     expect(teksHasilCekPantangan([])).toBe("Profil tanpa pantangan");

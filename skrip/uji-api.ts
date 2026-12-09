@@ -69,10 +69,12 @@ try {
     ),
   });
   await kirim("/api/racik-resep", {
-    bahan: bahan.map((b: { nama: string; tampak_hampir_busuk: boolean }) => ({
-      nama: b.nama,
-      hampir_busuk: b.tampak_hampir_busuk,
-    })),
+    bahan: bahan
+      .filter((b: { kondisi: string }) => b.kondisi !== "busuk")
+      .map((b: { nama: string; kondisi: string }) => ({
+        nama: b.nama,
+        hampir_busuk: b.kondisi === "kurang_segar",
+      })),
     bahan_dasar: BAHAN_DASAR,
   });
 } catch (galat) {

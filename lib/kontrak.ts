@@ -10,12 +10,14 @@ export const JENIS_MASAKAN = ["tumis", "goreng", "rebus", "kukus", "panggang",
   "sup", "nasi", "mi", "lainnya"] as const;
 
 export const SELERA = ["indonesia", "jepang", "korea", "chinese", "italia", "barat"] as const;
+export const KONDISI_BAHAN = ["segar", "kurang_segar", "busuk"] as const;
 
 export const Alat = z.enum(ALAT);
 export const AlatResep = z.enum(ALAT_RESEP);
 export const Pantangan = z.enum(PANTANGAN);
 export const JenisMasakan = z.enum(JENIS_MASAKAN);
 export const Selera = z.enum(SELERA);
+export const KondisiBahan = z.enum(KONDISI_BAHAN);
 
 // Teks yang diketik pengguna: huruf, angka, spasi, dan tanda ' ( ) , . / - saja (B8)
 export const POLA_TEKS_AMAN = /^[\p{L}\p{N} '(),.\/-]+$/u;
@@ -48,7 +50,7 @@ export const PermintaanKenali = z.object({
 export const BahanDikenali = z.object({
   nama: NamaBahan,                            // bahasa Indonesia, huruf kecil, contoh "bayam"
   yakin: z.boolean(),                         // false → tampil "Benar?" di Layar 2
-  tampak_hampir_busuk: z.boolean(),           // true → tampil "hampir busuk?" di Layar 2
+  kondisi: KondisiBahan,                      // "segar" | "kurang_segar" | "busuk"
 });
 export const JawabanKenali = z.object({
   bahan: z.array(BahanDikenali).max(40),
@@ -123,6 +125,7 @@ export type AlatResep = z.infer<typeof AlatResep>;
 export type Pantangan = z.infer<typeof Pantangan>;
 export type JenisMasakan = z.infer<typeof JenisMasakan>;
 export type Selera = z.infer<typeof Selera>;
+export type KondisiBahan = z.infer<typeof KondisiBahan>;
 export type NamaBahan = z.infer<typeof NamaBahan>;
 export type Profil = z.infer<typeof Profil>;
 export type ProfilMasukan = z.input<typeof Profil>;

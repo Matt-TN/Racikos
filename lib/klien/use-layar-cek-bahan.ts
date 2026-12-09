@@ -12,7 +12,7 @@ export function useLayarCekBahan(bahanDasarProfil: readonly string[]) {
   const {
     sesi,
     konfirmasiBahan,
-    ubahHampirBusuk,
+    ubahKondisi,
     tambahBahan,
     hapusBahan,
     aturBahanDasar,
@@ -90,7 +90,7 @@ export function useLayarCekBahan(bahanDasarProfil: readonly string[]) {
     setTandaBusukBaru,
     kirimTambahBahan,
     konfirmasiBahan,
-    ubahHampirBusuk,
+    ubahKondisi,
     hapusBahan,
     ubahCentangBahanDasar,
     selera: sesi.selera,

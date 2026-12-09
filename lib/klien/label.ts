@@ -11,7 +11,7 @@ import {
   type ResepTampil,
   type Selera,
 } from "../kontrak";
-import type { ItemBahanCek } from "./sesi-racik";
+import { butuhCekKondisi, type ItemBahanCek } from "./sesi-racik";
 
 export const MAKS_BAHAN_CEK = 40;
 export const MAKS_ISIAN_LAINNYA = 3;
@@ -116,14 +116,26 @@ export type StatusCariMenu = {
 };
 
 // Aturan aktifnya tombol "Cari menu" di Layar 2 (PRD C3.5):
-// semua tanda "Benar?" sudah dijawab, dan ada minimal satu bahan selain bahan dasar (maksimal 40).
+// bahan "busuk" tidak ikut dipilih ke resep; semua tanda "Benar?" pada bahan aktif sudah dijawab,
+// dan ada minimal satu bahan aktif selain bahan dasar (maksimal 40).
 export function cekBolehCariMenu(
   bahanCek: readonly ItemBahanCek[],
   bahanDasarReferensi: readonly string[],
 ): StatusCariMenu {
-  const belumYakin = bahanCek.filter((item) => !item.yakin).length;
+  const bahanAktif = bahanCek.filter((item) => item.kondisi !== "busuk");
+  const belumCekKondisi = bahanCek.filter(butuhCekKondisi).length;
+  const belumYakin = bahanAktif.filter((item) => !item.yakin).length;
   const setDasar = new Set(bahanDasarReferensi.map(rapikanNamaBahan));
-  const jumlahSelainDasar = bahanCek.filter((item) => !setDasar.has(rapikanNamaBahan(item.nama))).length;
+  const jumlahSelainDasar = bahanAktif.filter((item) => !setDasar.has(rapikanNamaBahan(item.nama))).length;
+
+  if (belumCekKondisi > 0) {
+    return {
+      boleh: false,
+      belumYakin,
+      jumlahSelainDasar,
+      alasan: `Pilih tindakan untuk ${belumCekKondisi} bahan yang perlu dicek kondisinya dulu.`,
+    };
+  }
 
   if (belumYakin > 0) {
     return {
@@ -134,16 +146,19 @@ export function cekBolehCariMenu(
     };
   }
 
-  if (bahanCek.length === 0) {
+  if (bahanAktif.length === 0) {
     return {
       boleh: false,
       belumYakin,
       jumlahSelainDasar,
-      alasan: "Tambahkan minimal 1 bahan dulu.",
+      alasan:
+        bahanCek.length > 0
+          ? "Semua bahan ditandai busuk. Tambahkan bahan lain yang masih segar dulu."
+          : "Tambahkan minimal 1 bahan dulu.",
     };
   }
 
-  if (bahanCek.length > MAKS_BAHAN_CEK) {
+  if (bahanAktif.length > MAKS_BAHAN_CEK) {
     return {
       boleh: false,
       belumYakin,
@@ -263,10 +278,10 @@ export function ringkasanStatusBahan(resep: Pick<ResepTampil, "pengganti">): str
   return `Kurang ${kurang}, pakai pengganti`;
 }
 
-// Label bahan hampir busuk terpakai di Layar 3 dan 4 (PRD C3.7).
+// Label bahan kurang segar terpakai di Layar 3 dan 4 (PRD C3.7).
 export function teksHampirBusuk(resep: Pick<ResepTampil, "hampir_busuk_terpakai">): string | null {
   if (resep.hampir_busuk_terpakai.length === 0) return null;
-  return `Pakai ${resep.hampir_busuk_terpakai.join(", ")} yang hampir busuk`;
+  return `Pakai ${resep.hampir_busuk_terpakai.join(", ")} yang kurang segar`;
 }
 
 // Hasil cek pantangan di Layar 4 (PRD C3.8).

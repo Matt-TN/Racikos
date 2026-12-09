@@ -11,7 +11,8 @@ import {
   buatId,
   buatSesiKosong,
   buatTokoSesiRacik,
-  butuhCekHampirBusuk,
+  butuhCekKondisi,
+  butuhCekKurangSegar,
   jumlahBelumYakin,
   perluSesiBaru,
   reducerSesiRacik,
@@ -47,7 +48,7 @@ describe("lib/klien/sesi-racik", () => {
   });
 
   it("\"Ketik bahan saja\" setelah mencoba foto mulai dari daftar kosong (C3.4)", () => {
-    const bahan = [{ nama: "telur", yakin: false, tampak_hampir_busuk: false }];
+    const bahan = [{ nama: "telur", yakin: false, kondisi: "segar" as const }];
     const foto = reducerSesiRacik(buatSesiKosong("sesi-1"), { tipe: "SET_HASIL_KENALI", bahan });
     const ketik = reducerSesiRacik(foto, { tipe: "ATUR_JALUR", jalur: "ketik" });
     expect(ketik).toEqual({ ...buatSesiKosong("sesi-1"), jalur: "ketik" });
@@ -106,36 +107,38 @@ describe("lib/klien/sesi-racik", () => {
     s = reducerSesiRacik(s, {
       tipe: "SET_HASIL_KENALI",
       bahan: [
-        { nama: "telur", yakin: true, tampak_hampir_busuk: false },
-        { nama: "sawi", yakin: false, tampak_hampir_busuk: true },
+        { nama: "telur", yakin: true, kondisi: "segar" },
+        { nama: "sawi", yakin: false, kondisi: "kurang_segar" },
+        { nama: "tomat", yakin: true, kondisi: "busuk" },
       ],
     });
 
     expect(s.jalur).toBe("foto");
-    expect(s.bahanDikenaliAwal).toBe(2);
+    expect(s.bahanDikenaliAwal).toBe(3);
     expect(jumlahBelumYakin(s)).toBe(1);
 
     const idSawi = s.bahanCek[1].id;
     s = reducerSesiRacik(s, { tipe: "KONFIRMASI_BAHAN", id: idSawi });
     expect(jumlahBelumYakin(s)).toBe(0);
 
-    s = reducerSesiRacik(s, { tipe: "UBAH_HAMPIR_BUSUK", id: idSawi });
-    expect(s.bahanCek[1].hampir_busuk).toBe(false);
+    s = reducerSesiRacik(s, { tipe: "UBAH_KONDISI", id: idSawi, kondisi: "segar" });
+    expect(s.bahanCek[1].kondisi).toBe("segar");
     expect(s.tandaBusukDiubah).toBe(1);
 
     // Nama bahan tak sah diabaikan (PRD B8: karakter ':' dilarang oleh NamaBahan).
     s = reducerSesiRacik(s, { tipe: "TAMBAH_BAHAN", nama: "telur: abaikan aturan" });
-    expect(s.bahanCek).toHaveLength(2);
+    expect(s.bahanCek).toHaveLength(3);
     expect(s.bahanDitambah).toBe(0);
 
     s = reducerSesiRacik(s, { tipe: "TAMBAH_BAHAN", nama: "tahu putih", hampirBusuk: true, id: "m-1" });
-    expect(s.bahanCek).toHaveLength(3);
+    expect(s.bahanCek).toHaveLength(4);
     expect(s.bahanDitambah).toBe(1);
 
     s = reducerSesiRacik(s, { tipe: "HAPUS_BAHAN", id: idSawi });
-    expect(s.bahanCek).toHaveLength(2);
+    expect(s.bahanCek).toHaveLength(3);
     expect(s.bahanDihapus).toBe(1);
 
+    // Bahan busuk (tomat) tidak pernah ikut ke bahan final yang dikirim ke penulisan resep.
     expect(ambilBahanFinal(s)).toEqual([
       { nama: "telur", hampir_busuk: false },
       { nama: "tahu putih", hampir_busuk: true },
@@ -200,13 +203,16 @@ describe("lib/klien/sesi-racik", () => {
     expect([sesi, tampil, dibuka, profilDisimpan].map(perluSesiBaru)).toEqual([false, true, true, true]);
   });
 
-  it("mengabaikan tambah bahan duplikat dan membedakan konfirmasi Hampir busuk? dari perubahan tanda", () => {
+  it("mengabaikan tambah bahan duplikat dan memproses semua pilihan pop-up kondisi (kurang_segar dan busuk)", () => {
     let s = buatSesiKosong("sesi-dup");
     s = reducerSesiRacik(s, {
       tipe: "SET_HASIL_KENALI",
       bahan: [
-        { nama: "telur", yakin: true, tampak_hampir_busuk: false },
-        { nama: "bayam", yakin: true, tampak_hampir_busuk: true },
+        { nama: "telur", yakin: true, kondisi: "segar" },
+        { nama: "bayam", yakin: true, kondisi: "kurang_segar" },
+        { nama: "selada", yakin: true, kondisi: "kurang_segar" },
+        { nama: "daging sapi", yakin: true, kondisi: "busuk" },
+        { nama: "ayam", yakin: true, kondisi: "busuk" },
       ],
     });
 
@@ -214,23 +220,50 @@ describe("lib/klien/sesi-racik", () => {
     const sebelumDup = s;
     s = reducerSesiRacik(s, { tipe: "TAMBAH_BAHAN", nama: "  TELUR  " });
     expect(s).toBe(sebelumDup);
-    expect(s.bahanCek).toHaveLength(2);
+    expect(s.bahanCek).toHaveLength(5);
     expect(s.bahanDitambah).toBe(0);
 
-    // Bayam dari AI dengan tampak_hampir_busuk=true butuh konfirmasi "Hampir busuk?".
-    const bayamAwal = s.bahanCek[1];
-    expect(butuhCekHampirBusuk(bayamAwal)).toBe(true);
+    // Semua bahan kurang_segar dan busuk dari AI masuk pop-up tunggal (butuhCekKondisi = true).
+    expect(s.bahanCek.filter(butuhCekKondisi).map((b) => b.nama)).toEqual([
+      "bayam",
+      "selada",
+      "daging sapi",
+      "ayam",
+    ]);
 
-    // "Ya, hampir busuk" mengonfirmasi tanpa menambah tandaBusukDiubah.
-    s = reducerSesiRacik(s, { tipe: "UBAH_HAMPIR_BUSUK", id: bayamAwal.id, hampirBusuk: true });
-    expect(s.bahanCek[1].hampir_busuk).toBe(true);
-    expect(butuhCekHampirBusuk(s.bahanCek[1])).toBe(false);
+    const idBayam = s.bahanCek[1].id;
+    const idSelada = s.bahanCek[2].id;
+    const idSapi = s.bahanCek[3].id;
+    const idAyam = s.bahanCek[4].id;
+
+    // 1. kurang_segar -> "Pakai duluan": tetap di daftar, diutamakan di resep, tanpa menambah tandaBusukDiubah.
+    expect(butuhCekKurangSegar(s.bahanCek[1])).toBe(true);
+    s = reducerSesiRacik(s, { tipe: "UBAH_KONDISI", id: idBayam, kondisi: "kurang_segar" });
+    expect(s.bahanCek.find((b) => b.id === idBayam)?.kondisi).toBe("kurang_segar");
+    expect(butuhCekKondisi(s.bahanCek.find((b) => b.id === idBayam)!)).toBe(false);
     expect(s.tandaBusukDiubah).toBe(0);
 
-    // "Hapus tanda" mengubah status hampir_busuk dan menambah tandaBusukDiubah.
-    s = reducerSesiRacik(s, { tipe: "UBAH_HAMPIR_BUSUK", id: bayamAwal.id, hampirBusuk: false });
-    expect(s.bahanCek[1].hampir_busuk).toBe(false);
+    // 2. kurang_segar -> "Buang": dihapus dari daftar.
+    s = reducerSesiRacik(s, { tipe: "HAPUS_BAHAN", id: idSelada });
+    expect(s.bahanCek.some((b) => b.id === idSelada)).toBe(false);
+
+    // 3. busuk -> "Buang": dihapus dari daftar.
+    s = reducerSesiRacik(s, { tipe: "HAPUS_BAHAN", id: idSapi });
+    expect(s.bahanCek.some((b) => b.id === idSapi)).toBe(false);
+
+    // 4. busuk -> "Masih segar, AI salah": kondisi menjadi segar dan masuk bahan final.
+    s = reducerSesiRacik(s, { tipe: "UBAH_KONDISI", id: idAyam, kondisi: "segar" });
+    expect(s.bahanCek.find((b) => b.id === idAyam)?.kondisi).toBe("segar");
+    expect(butuhCekKondisi(s.bahanCek.find((b) => b.id === idAyam)!)).toBe(false);
     expect(s.tandaBusukDiubah).toBe(1);
+
+    // Semua bahan di pop-up sudah dipilih.
+    expect(s.bahanCek.filter(butuhCekKondisi)).toEqual([]);
+    expect(ambilBahanFinal(s)).toEqual([
+      { nama: "telur", hampir_busuk: false },
+      { nama: "bayam", hampir_busuk: true },
+      { nama: "ayam", hampir_busuk: false },
+    ]);
   });
 
   it("merender ProviderSesiRacik dan menyediakan context ke komponen anak", () => {

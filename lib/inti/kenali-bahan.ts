@@ -1,7 +1,7 @@
 // Pengenalan bahan dari foto (PRD B3.3): satu panggilan AI untuk semua foto,
 // lalu bersihkan nama (B8), normalisasi alias (B4), buang nama kosong, dan gabungkan duplikat.
 import { z } from "zod";
-import type { BahanDikenali, JawabanKenali, PermintaanKenali } from "../kontrak";
+import { KondisiBahan, type BahanDikenali, type JawabanKenali, type PermintaanKenali } from "../kontrak";
 import { panggilAI, type PemanggilModel } from "./ai";
 import { INSTRUKSI_KENALI_BAHAN } from "./instruksi";
 import { bersihkanTeks, normalisasiNama, type AturanBahan } from "./normalisasi";
@@ -15,17 +15,39 @@ export const SkemaKenaliAI = z.object({
     z.object({
       nama: z.string(),
       yakin: z.boolean(),
-      tampak_hampir_busuk: z.boolean(),
+      kondisi: KondisiBahan,
     }),
   ),
 });
 
 export type BahanMentahAI = z.infer<typeof SkemaKenaliAI>["bahan"][number];
 
-// Membersihkan, menormalisasi, membuang yang kosong, dan menggabungkan bahan yang sama.
+const TINGKAT_KONDISI: Record<KondisiBahan, number> = {
+  segar: 0,
+  kurang_segar: 1,
+  busuk: 2,
+};
+
+function kondisiTerburuk(a: KondisiBahan, b: KondisiBahan): KondisiBahan {
+  return TINGKAT_KONDISI[a] >= TINGKAT_KONDISI[b] ? a : b;
+}
+
+// Pencocokan kata utuh agar "bayam" tidak dianggap mengandung "ayam".
+function adalahBahanHewani(nama: string, bahanHewani: readonly string[]): boolean {
+  if (bahanHewani.length === 0) return false;
+  const teks = ` ${nama.toLowerCase().replace(/[^\p{L}]+/gu, " ").trim()} `;
+  return bahanHewani.some((kata) => {
+    const kunci = kata.toLowerCase().replace(/[^\p{L}]+/gu, " ").trim();
+    return Boolean(kunci) && teks.includes(` ${kunci} `);
+  });
+}
+
+// Membersihkan, menormalisasi, membuang yang kosong, menerapkan aturan keamanan bahan hewani,
+// dan menggabungkan bahan yang sama.
 export function rapikanDaftarBahan(
   daftarMentah: readonly BahanMentahAI[],
   alias: AturanBahan["alias"],
+  bahanHewani: readonly string[] = [],
 ): BahanDikenali[] {
   const hasil = new Map<string, BahanDikenali>();
 
@@ -38,16 +60,22 @@ export function rapikanDaftarBahan(
     const nama = bersihkanTeks(normalisasiNama(bersihAwal, alias), MAKS_HURUF_NAMA_BAHAN);
     if (!nama) continue;
 
+    // Aturan pasti keamanan pangan: bahan hewani yang dinilai kurang_segar oleh AI langsung diubah ke busuk.
+    const kondisi: KondisiBahan =
+      item.kondisi === "kurang_segar" && adalahBahanHewani(nama, bahanHewani)
+        ? "busuk"
+        : item.kondisi;
+
     const sudahAda = hasil.get(nama);
     if (sudahAda) {
-      // Kalau salah satu salinan ragu, gabungannya ragu; kalau salah satu tampak hampir busuk, gabungannya true.
+      // Kalau salah satu salinan ragu, gabungannya ragu; untuk kondisi, ambil yang paling buruk.
       sudahAda.yakin = sudahAda.yakin && item.yakin;
-      sudahAda.tampak_hampir_busuk = sudahAda.tampak_hampir_busuk || item.tampak_hampir_busuk;
+      sudahAda.kondisi = kondisiTerburuk(sudahAda.kondisi, kondisi);
     } else if (hasil.size < MAKS_BAHAN_DIKENALI) {
       hasil.set(nama, {
         nama,
         yakin: item.yakin,
-        tampak_hampir_busuk: item.tampak_hampir_busuk,
+        kondisi,
       });
     }
   }
@@ -58,6 +86,7 @@ export function rapikanDaftarBahan(
 export type OpsiKenaliBahan = {
   foto: PermintaanKenali["foto"];
   alias: AturanBahan["alias"];
+  bahanHewani?: AturanBahan["bahan_hewani"];
   modelUtama: string;
   modelCadangan?: string;
   panggilModel: PemanggilModel;
@@ -76,7 +105,7 @@ export async function kenaliBahan(opsi: OpsiKenaliBahan): Promise<JawabanKenali>
     batasWaktuMs: opsi.batasWaktuMs,
   });
 
-  const bahan = rapikanDaftarBahan(hasilAI.data.bahan, opsi.alias);
+  const bahan = rapikanDaftarBahan(hasilAI.data.bahan, opsi.alias, opsi.bahanHewani);
   return {
     bahan,
     model_dipakai: hasilAI.model_dipakai,

@@ -7,6 +7,7 @@ import { z } from "zod";
 import {
   BahanDikenali,
   JawabanRacik,
+  KondisiBahan,
   NamaBahan,
   Selera,
   type BahanFinal,
@@ -19,9 +20,9 @@ export const SkemaItemBahanCek = z.object({
   id: z.string().min(1),
   nama: NamaBahan,
   yakin: z.boolean(),
-  hampir_busuk: z.boolean(),
+  kondisi: KondisiBahan,
   asal: z.enum(["ai", "manual"]),
-  // Menandai saran "Hampir busuk?" dari AI yang belum dikonfirmasi pengguna.
+  // Menandai saran "Kurang segar, pakai duluan?" dari AI yang belum dikonfirmasi pengguna.
   busuk_butuh_cek: z.boolean().optional(),
 });
 
@@ -31,10 +32,17 @@ function rapikanNama(teks: string): string {
   return teks.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-export function butuhCekHampirBusuk(
-  item: Pick<ItemBahanCek, "hampir_busuk" | "asal" | "busuk_butuh_cek">,
+export function butuhCekKurangSegar(
+  item: Pick<ItemBahanCek, "kondisi" | "asal" | "busuk_butuh_cek">,
 ): boolean {
-  return item.hampir_busuk && (item.busuk_butuh_cek ?? item.asal === "ai");
+  return item.kondisi === "kurang_segar" && (item.busuk_butuh_cek ?? item.asal === "ai");
+}
+
+// Menandai bahan dari AI dengan kondisi kurang_segar atau busuk yang belum dipilih tindakannya di pop-up.
+export function butuhCekKondisi(
+  item: Pick<ItemBahanCek, "kondisi" | "asal" | "busuk_butuh_cek">,
+): boolean {
+  return item.kondisi !== "segar" && (item.busuk_butuh_cek ?? item.asal === "ai");
 }
 
 export const SkemaStatusSesiRacik = z.object({
@@ -95,7 +103,7 @@ function salinTanpaFoto(sesi: StatusSesiRacik): StatusSesiRacik {
       id: item.id,
       nama: item.nama,
       yakin: item.yakin,
-      hampir_busuk: item.hampir_busuk,
+      kondisi: item.kondisi,
       asal: item.asal,
       ...(item.busuk_butuh_cek !== undefined ? { busuk_butuh_cek: item.busuk_butuh_cek } : {}),
     })),
@@ -162,7 +170,7 @@ export type AksiSesiRacik =
   | { tipe: "ATUR_JALUR"; jalur: "foto" | "ketik" }
   | { tipe: "SET_HASIL_KENALI"; bahan: BahanDikenali[] }
   | { tipe: "KONFIRMASI_BAHAN"; id: string }
-  | { tipe: "UBAH_HAMPIR_BUSUK"; id: string; hampirBusuk?: boolean }
+  | { tipe: "UBAH_KONDISI"; id: string; kondisi: KondisiBahan }
   | { tipe: "TAMBAH_BAHAN"; nama: string; hampirBusuk?: boolean; id?: string }
   | { tipe: "HAPUS_BAHAN"; id: string }
   | { tipe: "ATUR_BAHAN_DASAR"; bahanDasar: string[] }
@@ -196,9 +204,9 @@ export function reducerSesiRacik(state: StatusSesiRacik, aksi: AksiSesiRacik): S
           id: `ai-${indeks}-${b.nama}`,
           nama: b.nama,
           yakin: b.yakin,
-          hampir_busuk: b.tampak_hampir_busuk,
+          kondisi: b.kondisi,
           asal: "ai",
-          busuk_butuh_cek: b.tampak_hampir_busuk,
+          busuk_butuh_cek: b.kondisi !== "segar",
         })),
         bahanDikenaliAwal: aksi.bahan.length,
         bahanDihapus: 0,
@@ -212,22 +220,21 @@ export function reducerSesiRacik(state: StatusSesiRacik, aksi: AksiSesiRacik): S
       return {
         ...state,
         bahanCek: state.bahanCek.map((item) =>
-          item.id === aksi.id ? { ...item, yakin: true } : item,
+          item.id === aksi.id && item.kondisi !== "busuk" ? { ...item, yakin: true } : item,
         ),
       };
 
-    case "UBAH_HAMPIR_BUSUK": {
+    case "UBAH_KONDISI": {
       let berubahNilai = false;
       let berubahStatus = false;
       const bahanCek = state.bahanCek.map((item) => {
         if (item.id !== aksi.id) return item;
-        const nilaiBaru = aksi.hampirBusuk ?? !item.hampir_busuk;
-        const butuhCekLama = butuhCekHampirBusuk(item);
-        const nilaiBerubah = nilaiBaru !== item.hampir_busuk;
+        const butuhCekLama = butuhCekKondisi(item);
+        const nilaiBerubah = aksi.kondisi !== item.kondisi;
         if (!nilaiBerubah && !butuhCekLama) return item;
         if (nilaiBerubah) berubahNilai = true;
         berubahStatus = true;
-        return { ...item, hampir_busuk: nilaiBaru, busuk_butuh_cek: false };
+        return { ...item, kondisi: aksi.kondisi, busuk_butuh_cek: false };
       });
       if (!berubahStatus) return state;
       return {
@@ -249,7 +256,7 @@ export function reducerSesiRacik(state: StatusSesiRacik, aksi: AksiSesiRacik): S
         id: aksi.id ?? buatId(),
         nama: namaRapih,
         yakin: true,
-        hampir_busuk: Boolean(aksi.hampirBusuk),
+        kondisi: aksi.hampirBusuk ? "kurang_segar" : "segar",
         asal: "manual",
         busuk_butuh_cek: false,
       };
@@ -308,15 +315,19 @@ export function reducerSesiRacik(state: StatusSesiRacik, aksi: AksiSesiRacik): S
   }
 }
 
+// Bahan dengan kondisi "busuk" tidak pernah dikirim ke penulisan resep.
+// Kondisi "kurang_segar" dikirim sebagai hampir_busuk: true agar diutamakan di resep.
 export function ambilBahanFinal(sesi: StatusSesiRacik): BahanFinal[] {
-  return sesi.bahanCek.map((item) => ({
-    nama: item.nama,
-    hampir_busuk: item.hampir_busuk,
-  }));
+  return sesi.bahanCek
+    .filter((item) => item.kondisi !== "busuk")
+    .map((item) => ({
+      nama: item.nama,
+      hampir_busuk: item.kondisi === "kurang_segar",
+    }));
 }
 
 export function jumlahBelumYakin(sesi: StatusSesiRacik): number {
-  return sesi.bahanCek.filter((item) => !item.yakin).length;
+  return sesi.bahanCek.filter((item) => item.kondisi !== "busuk" && !item.yakin).length;
 }
 
 // Setelah resep tampil atau dibuka, memulai lagi dari Layar 1 adalah sesi baru dengan baris catatan uji sendiri (C5).
@@ -405,7 +416,7 @@ export type NilaiContextSesiRacik = {
   aturJalur: (jalur: "foto" | "ketik") => void;
   setHasilKenali: (bahan: BahanDikenali[]) => void;
   konfirmasiBahan: (id: string) => void;
-  ubahHampirBusuk: (id: string, hampirBusuk?: boolean) => void;
+  ubahKondisi: (id: string, kondisi: KondisiBahan) => void;
   tambahBahan: (nama: string, hampirBusuk?: boolean) => void;
   hapusBahan: (id: string) => void;
   aturBahanDasar: (bahanDasar: string[]) => void;
@@ -447,8 +458,8 @@ export function ProviderSesiRacik({
       konfirmasiBahan(id) {
         toko.kirim({ tipe: "KONFIRMASI_BAHAN", id });
       },
-      ubahHampirBusuk(id, hampirBusuk) {
-        toko.kirim({ tipe: "UBAH_HAMPIR_BUSUK", id, hampirBusuk });
+      ubahKondisi(id, kondisi) {
+        toko.kirim({ tipe: "UBAH_KONDISI", id, kondisi });
       },
       tambahBahan(nama, hampirBusuk) {
         toko.kirim({ tipe: "TAMBAH_BAHAN", nama, hampirBusuk });

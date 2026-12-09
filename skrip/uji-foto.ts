@@ -21,20 +21,22 @@ export const HEADER_CSV = [
   "nama_foto",
   "bahan_dikenali",
   "yakin",
-  "tampak_hampir_busuk",
+  "kondisi",
   "model",
   "jawaban_benar",
-  "hampir_busuk_benar",
+  "kurang_segar_benar",
+  "busuk_benar",
 ] as const;
 
 export type BarisUjiFoto = {
   nama_foto: string;
   bahan_dikenali: string;
   yakin: string;
-  tampak_hampir_busuk: string;
+  kondisi: string;
   model: string;
   jawaban_benar: string;
-  hampir_busuk_benar: string;
+  kurang_segar_benar: string;
+  busuk_benar: string;
 };
 
 export type RingkasanNilaiUji = {
@@ -42,9 +44,12 @@ export type RingkasanNilaiUji = {
   bahan_benar: number;
   bahan_salah: number;
   bahan_terlewat: number;
-  saran_busuk_tepat: number;
-  saran_busuk_total_ai: number;
-  saran_busuk_total_benar: number;
+  kurang_segar_tepat: number;
+  kurang_segar_total_ai: number;
+  kurang_segar_total_benar: number;
+  busuk_tepat: number;
+  busuk_total_ai: number;
+  busuk_total_benar: number;
 };
 
 // Memastikan foto uji dan file CSV tidak pernah ditaruh di dalam folder repo publik (PRD B10.1, D2).
@@ -129,10 +134,11 @@ export function parseCsv(teks: string): BarisUjiFoto[] {
       nama_foto: ambil("nama_foto"),
       bahan_dikenali: ambil("bahan_dikenali"),
       yakin: ambil("yakin"),
-      tampak_hampir_busuk: ambil("tampak_hampir_busuk"),
+      kondisi: ambil("kondisi"),
       model: ambil("model"),
       jawaban_benar: ambil("jawaban_benar"),
-      hampir_busuk_benar: ambil("hampir_busuk_benar"),
+      kurang_segar_benar: ambil("kurang_segar_benar"),
+      busuk_benar: ambil("busuk_benar"),
     };
   });
 }
@@ -145,7 +151,7 @@ function pecahDaftar(teks: string): string[] {
     .filter(Boolean);
 }
 
-// Menghitung bahan benar, salah, terlewat, dan saran hampir busuk yang tepat dari CSV yang sudah diisi kelompok.
+// Menghitung bahan benar, salah, terlewat, serta ketepatan kondisi kurang_segar dan busuk dari CSV yang diisi kelompok.
 export function hitungRingkasanUji(
   baris: readonly BarisUjiFoto[],
   normalisasi: (nama: string) => string,
@@ -154,19 +160,23 @@ export function hitungRingkasanUji(
   let bahanBenar = 0;
   let bahanSalah = 0;
   let bahanTerlewat = 0;
-  let saranBusukTepat = 0;
-  let saranBusukTotalAi = 0;
-  let saranBusukTotalBenar = 0;
+  let kurangSegarTepat = 0;
+  let kurangSegarTotalAi = 0;
+  let kurangSegarTotalBenar = 0;
+  let busukTepat = 0;
+  let busukTotalAi = 0;
+  let busukTotalBenar = 0;
 
   for (const b of baris) {
     const kunciBenar = new Set(pecahDaftar(b.jawaban_benar).map(normalisasi).filter(Boolean));
-    const busukBenar = new Set(pecahDaftar(b.hampir_busuk_benar).map(normalisasi).filter(Boolean));
-    // Baris tanpa jawaban_benar dan tanpa hampir_busuk_benar dianggap belum diisi kelompok.
-    if (kunciBenar.size === 0 && busukBenar.size === 0) continue;
+    const kurangSegarBenar = new Set(pecahDaftar(b.kurang_segar_benar).map(normalisasi).filter(Boolean));
+    const busukBenar = new Set(pecahDaftar(b.busuk_benar).map(normalisasi).filter(Boolean));
+    // Baris tanpa kolom jawaban benar dianggap belum diisi kelompok.
+    if (kunciBenar.size === 0 && kurangSegarBenar.size === 0 && busukBenar.size === 0) continue;
 
     jumlahFotoDinilai++;
     const daftarDikenali = pecahDaftar(b.bahan_dikenali).map(normalisasi);
-    const daftarBusukAi = pecahDaftar(b.tampak_hampir_busuk).map((v) => v.toLowerCase() === "true");
+    const daftarKondisiAi = pecahDaftar(b.kondisi).map((v) => v.toLowerCase());
 
     const himpunanDikenali = new Set(daftarDikenali.filter(Boolean));
     for (const nama of himpunanDikenali) {
@@ -177,17 +187,25 @@ export function hitungRingkasanUji(
       if (!himpunanDikenali.has(nama)) bahanTerlewat++;
     }
 
+    const himpunanKurangSegarAi = new Set<string>();
     const himpunanBusukAi = new Set<string>();
     for (let i = 0; i < daftarDikenali.length; i++) {
-      if (daftarDikenali[i] && daftarBusukAi[i]) {
-        himpunanBusukAi.add(daftarDikenali[i]);
-      }
+      const nama = daftarDikenali[i];
+      if (!nama) continue;
+      if (daftarKondisiAi[i] === "kurang_segar") himpunanKurangSegarAi.add(nama);
+      else if (daftarKondisiAi[i] === "busuk") himpunanBusukAi.add(nama);
     }
 
-    saranBusukTotalAi += himpunanBusukAi.size;
-    saranBusukTotalBenar += busukBenar.size;
+    kurangSegarTotalAi += himpunanKurangSegarAi.size;
+    kurangSegarTotalBenar += kurangSegarBenar.size;
+    for (const nama of himpunanKurangSegarAi) {
+      if (kurangSegarBenar.has(nama)) kurangSegarTepat++;
+    }
+
+    busukTotalAi += himpunanBusukAi.size;
+    busukTotalBenar += busukBenar.size;
     for (const nama of himpunanBusukAi) {
-      if (busukBenar.has(nama)) saranBusukTepat++;
+      if (busukBenar.has(nama)) busukTepat++;
     }
   }
 
@@ -196,9 +214,12 @@ export function hitungRingkasanUji(
     bahan_benar: bahanBenar,
     bahan_salah: bahanSalah,
     bahan_terlewat: bahanTerlewat,
-    saran_busuk_tepat: saranBusukTepat,
-    saran_busuk_total_ai: saranBusukTotalAi,
-    saran_busuk_total_benar: saranBusukTotalBenar,
+    kurang_segar_tepat: kurangSegarTepat,
+    kurang_segar_total_ai: kurangSegarTotalAi,
+    kurang_segar_total_benar: kurangSegarTotalBenar,
+    busuk_tepat: busukTepat,
+    busuk_total_ai: busukTotalAi,
+    busuk_total_benar: busukTotalBenar,
   };
 }
 
@@ -207,12 +228,14 @@ export type OpsiJalankanUjiFoto = {
   fileCsv: string;
   rootRepo: string;
   alias: AturanBahan["alias"];
+  bahanHewani?: AturanBahan["bahan_hewani"];
   modelUtama: string;
   modelCadangan?: string;
   panggilModel: PemanggilModel;
   jalankanKenaliBahan: (opsi: {
     foto: { data_base64: string; mime: "image/jpeg" | "image/png" }[];
     alias: AturanBahan["alias"];
+    bahanHewani?: AturanBahan["bahan_hewani"];
     modelUtama: string;
     modelCadangan?: string;
     panggilModel: PemanggilModel;
@@ -244,6 +267,7 @@ export async function jalankanUjiFoto(opsi: OpsiJalankanUjiFoto): Promise<BarisU
     const jawaban = await opsi.jalankanKenaliBahan({
       foto: [{ data_base64: isiBerkas.toString("base64"), mime }],
       alias: opsi.alias,
+      bahanHewani: opsi.bahanHewani,
       modelUtama: opsi.modelUtama,
       modelCadangan: opsi.modelCadangan,
       panggilModel: opsi.panggilModel,
@@ -253,10 +277,11 @@ export async function jalankanUjiFoto(opsi: OpsiJalankanUjiFoto): Promise<BarisU
       nama_foto: namaFoto,
       bahan_dikenali: jawaban.bahan.map((b) => b.nama).join("; "),
       yakin: jawaban.bahan.map((b) => String(b.yakin)).join("; "),
-      tampak_hampir_busuk: jawaban.bahan.map((b) => String(b.tampak_hampir_busuk)).join("; "),
+      kondisi: jawaban.bahan.map((b) => b.kondisi).join("; "),
       model: jawaban.model_dipakai,
       jawaban_benar: "",
-      hampir_busuk_benar: "",
+      kurang_segar_benar: "",
+      busuk_benar: "",
     });
     await writeFile(pathCsv, formatCsv(baris), "utf8");
   }
@@ -312,7 +337,10 @@ async function jalankanCli() {
     console.log(`Bahan salah             : ${ringkasan.bahan_salah}`);
     console.log(`Bahan terlewat          : ${ringkasan.bahan_terlewat}`);
     console.log(
-      `Saran hampir busuk tepat: ${ringkasan.saran_busuk_tepat} dari ${ringkasan.saran_busuk_total_ai} saran AI (total benar: ${ringkasan.saran_busuk_total_benar})`,
+      `Kurang segar tepat      : ${ringkasan.kurang_segar_tepat} dari ${ringkasan.kurang_segar_total_ai} saran AI (total benar: ${ringkasan.kurang_segar_total_benar})`,
+    );
+    console.log(
+      `Busuk tepat             : ${ringkasan.busuk_tepat} dari ${ringkasan.busuk_total_ai} saran AI (total benar: ${ringkasan.busuk_total_benar})`,
     );
     return;
   }
@@ -332,6 +360,7 @@ async function jalankanCli() {
     fileCsv,
     rootRepo,
     alias: aturanMentah.alias,
+    bahanHewani: aturanMentah.bahan_hewani,
     modelUtama: konfig.modelUtama,
     modelCadangan: konfig.modelCadangan,
     panggilModel,

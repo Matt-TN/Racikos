@@ -38,7 +38,13 @@ export async function POST(req: Request): Promise<Response> {
     // 3. Panggil logika murni kenaliBahan lewat adapter Gemini.
     const { apiKey, ...model } = bacaKonfigGemini();
     return balas.berhasil(
-      await kenaliBahan({ foto, alias: aturanBahan.alias, ...model, panggilModel: buatPemanggilGemini({ apiKey }) }),
+      await kenaliBahan({
+        foto,
+        alias: aturanBahan.alias,
+        bahanHewani: aturanBahan.bahan_hewani,
+        ...model,
+        panggilModel: buatPemanggilGemini({ apiKey }),
+      }),
     );
   } catch (galat) {
     if (galat instanceof GalatAI) return balas.gagal(galat.kode, galat.message);

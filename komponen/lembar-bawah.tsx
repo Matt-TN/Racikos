@@ -11,8 +11,10 @@ export type PropertiLembarBawah = {
   judul: string;
   subjudul?: string;
   subjudulPeringatan?: boolean;
+  subjudulBahaya?: boolean;
   ilustrasi?: ReactNode;
   labelTutup: string;
+  bisaTutup?: boolean;
   fokusDariKeyboard?: boolean;
   onTutup: () => void;
   children: ReactNode;
@@ -23,8 +25,10 @@ export function LembarBawah({
   judul,
   subjudul,
   subjudulPeringatan = false,
+  subjudulBahaya = false,
   ilustrasi,
   labelTutup,
+  bisaTutup = true,
   fokusDariKeyboard = false,
   onTutup,
   children,
@@ -52,7 +56,7 @@ export function LembarBawah({
     }
 
     function saatKeydown(acara: KeyboardEvent) {
-      if (acara.key === "Escape") {
+      if (acara.key === "Escape" && bisaTutup) {
         acara.preventDefault();
         onTutup();
       }
@@ -67,7 +71,7 @@ export function LembarBawah({
         pemicu.focus();
       }
     };
-  }, [terbuka, fokusDariKeyboard, onTutup]);
+  }, [terbuka, bisaTutup, fokusDariKeyboard, onTutup]);
 
   if (!terbuka) return null;
 
@@ -78,7 +82,7 @@ export function LembarBawah({
         refPointerMulaiDiLatar.current = acara.target === acara.currentTarget;
       }}
       onClick={(acara) => {
-        if (acara.target === acara.currentTarget && refPointerMulaiDiLatar.current) {
+        if (bisaTutup && acara.target === acara.currentTarget && refPointerMulaiDiLatar.current) {
           onTutup();
         }
         refPointerMulaiDiLatar.current = false;
@@ -101,21 +105,29 @@ export function LembarBawah({
             </h2>
             {subjudul ? (
               <p
-                className={`${gaya.subjudul} ${subjudulPeringatan ? gaya.subjudulPeringatan : ""}`}
+                className={`${gaya.subjudul} ${
+                  subjudulBahaya
+                    ? gaya.subjudulBahaya
+                    : subjudulPeringatan
+                      ? gaya.subjudulPeringatan
+                      : ""
+                }`}
               >
                 {subjudul}
               </p>
             ) : null}
           </div>
-          <button
-            type="button"
-            data-tutup-lembar="true"
-            className={gaya.tombolTutup}
-            aria-label={labelTutup}
-            onClick={onTutup}
-          >
-            <IkonSilang className={gaya.ikonTutup} strokeWidth={2.2} />
-          </button>
+          {bisaTutup ? (
+            <button
+              type="button"
+              data-tutup-lembar="true"
+              className={gaya.tombolTutup}
+              aria-label={labelTutup}
+              onClick={onTutup}
+            >
+              <IkonSilang className={gaya.ikonTutup} strokeWidth={2.2} />
+            </button>
+          ) : null}
         </div>
         <div className={gaya.isi}>{children}</div>
       </div>

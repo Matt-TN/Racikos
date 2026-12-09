@@ -4,14 +4,14 @@
 // Baris bergaya Spotify dengan gambar bahan solid, silang untuk "Benar?",
 // tekan lama atau ketuk untuk membuka lembar bawah, dan tanpa bahan ganda di Bahan dasar.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { SELERA, type Selera } from "../lib/kontrak";
+import { SELERA, type KondisiBahan, type Selera } from "../lib/kontrak";
 import {
   LABEL_SELERA,
   kapitalAwal,
   saringBahanDasarTampil,
   type StatusCariMenu,
 } from "../lib/klien/label";
-import { butuhCekHampirBusuk, type ItemBahanCek } from "../lib/klien/sesi-racik";
+import { butuhCekKondisi, butuhCekKurangSegar, type ItemBahanCek } from "../lib/klien/sesi-racik";
 import { useLayarCekBahan } from "../lib/klien/use-layar-cek-bahan";
 import {
   IkonCentang,
@@ -36,7 +36,7 @@ export type PropertiTampilanLayarCekBahan = {
   onUbahTandaBusukBaru: (nilai: boolean) => void;
   onKirimTambahBahan: (acara: FormEvent<HTMLFormElement>) => void;
   onKonfirmasiBahan: (id: string) => void;
-  onUbahHampirBusuk: (id: string, hampirBusuk?: boolean) => void;
+  onUbahKondisi: (id: string, kondisi: KondisiBahan) => void;
   onHapusBahan: (id: string) => void;
   onUbahCentangBahanDasar: (nama: string) => void;
   selera?: Selera;
@@ -46,7 +46,7 @@ export type PropertiTampilanLayarCekBahan = {
 
 type StatusBaris = {
   teks: string;
-  peringatan: boolean;
+  tingkat: "normal" | "peringatan" | "bahaya";
 };
 
 type ModeLembar = "konfirmasi" | "ubah";
@@ -58,15 +58,24 @@ type LembarAktif = {
 };
 
 function statusBarisBahan(item: ItemBahanCek): StatusBaris {
-  const cekBusuk = butuhCekHampirBusuk(item);
-  if (!item.yakin && cekBusuk) return { teks: "Benar? · Hampir busuk?", peringatan: true };
-  if (!item.yakin && item.hampir_busuk) return { teks: "Benar? · Hampir busuk", peringatan: true };
-  if (!item.yakin) return { teks: "Benar?", peringatan: true };
-  if (cekBusuk) return { teks: "Hampir busuk?", peringatan: true };
-  if (item.hampir_busuk) return { teks: "Hampir busuk", peringatan: true };
+  if (item.kondisi === "busuk") {
+    return { teks: "Busuk: buang, jangan dimakan", tingkat: "bahaya" };
+  }
+  const cekKurangSegar = butuhCekKurangSegar(item);
+  if (!item.yakin && cekKurangSegar) {
+    return { teks: "Benar? · Kurang segar, pakai duluan?", tingkat: "peringatan" };
+  }
+  if (!item.yakin && item.kondisi === "kurang_segar") {
+    return { teks: "Benar? · Kurang segar, pakai duluan", tingkat: "peringatan" };
+  }
+  if (!item.yakin) return { teks: "Benar?", tingkat: "peringatan" };
+  if (cekKurangSegar) return { teks: "Kurang segar, pakai duluan?", tingkat: "peringatan" };
+  if (item.kondisi === "kurang_segar") {
+    return { teks: "Kurang segar, pakai duluan", tingkat: "peringatan" };
+  }
   return {
     teks: item.asal === "manual" ? "Ditambah manual" : "Dari foto",
-    peringatan: false,
+    tingkat: "normal",
   };
 }
 
@@ -80,7 +89,7 @@ export function TampilanLayarCekBahan({
   onUbahInputNama,
   onKirimTambahBahan,
   onKonfirmasiBahan,
-  onUbahHampirBusuk,
+  onUbahKondisi,
   onHapusBahan,
   onUbahCentangBahanDasar,
   selera,
@@ -153,11 +162,15 @@ export function TampilanLayarCekBahan({
     }
   }
 
+  const bahanPerluCekKondisi = [
+    ...bahanCek.filter((item) => butuhCekKondisi(item) && item.kondisi === "busuk"),
+    ...bahanCek.filter((item) => butuhCekKondisi(item) && item.kondisi === "kurang_segar"),
+  ];
   const itemLembar = lembarAktif
     ? (bahanCek.find((item) => item.id === lembarAktif.id) ?? null)
     : null;
   const statusItemLembar = itemLembar ? statusBarisBahan(itemLembar) : null;
-  const lembarCekBusuk = itemLembar ? butuhCekHampirBusuk(itemLembar) : false;
+  const lembarCekKurangSegar = itemLembar ? butuhCekKurangSegar(itemLembar) : false;
 
   // Bahan yang sudah ada di daftar utama tidak ikut ditampilkan di Bahan dasar.
   const bahanDasarTampil = saringBahanDasarTampil(daftarBahanDasar, bahanCek);
@@ -184,9 +197,12 @@ export function TampilanLayarCekBahan({
             {bahanCek.map((item) => {
               const label = kapitalAwal(item.nama);
               const status = statusBarisBahan(item);
-              const ariaKanan = item.yakin
-                ? `${label} sudah dikonfirmasi. Ketuk untuk ubah.`
-                : `Jawab Benar? untuk ${item.nama}`;
+              const busuk = item.kondisi === "busuk";
+              const ariaKanan = busuk
+                ? `${label} ditandai busuk dan tidak dipakai di resep. Ketuk untuk ubah atau hapus.`
+                : item.yakin
+                  ? `${label} sudah dikonfirmasi. Ketuk untuk ubah.`
+                  : `Jawab Benar? untuk ${item.nama}`;
 
               return (
                 <li
@@ -215,10 +231,16 @@ export function TampilanLayarCekBahan({
                       <IlustrasiBahan nama={item.nama} className={gaya.gambarBahan} />
                     </span>
                     <span className={gaya.teksBarisBahan}>
-                      <span className={gaya.namaBahan}>{label}</span>
+                      <span className={`${gaya.namaBahan} ${busuk ? gaya.namaBahanBusuk : ""}`}>
+                        {label}
+                      </span>
                       <span
                         className={`${gaya.statusBahan} ${
-                          status.peringatan ? gaya.statusBahanPeringatan : ""
+                          status.tingkat === "bahaya"
+                            ? gaya.statusBahanBahaya
+                            : status.tingkat === "peringatan"
+                              ? gaya.statusBahanPeringatan
+                              : ""
                         }`}
                       >
                         {status.teks}
@@ -233,18 +255,22 @@ export function TampilanLayarCekBahan({
                     onClick={(acara) =>
                       setLembarAktif({
                         id: item.id,
-                        mode: item.yakin ? "ubah" : "konfirmasi",
+                        mode: !busuk && !item.yakin ? "konfirmasi" : "ubah",
                         dariKeyboard: acara.detail === 0,
                       })
                     }
                   >
                     <span
                       className={`${gaya.lingkarStatus} ${
-                        item.yakin ? gaya.lingkarYakin : gaya.lingkarBelumYakin
+                        busuk
+                          ? gaya.lingkarBusuk
+                          : item.yakin
+                            ? gaya.lingkarYakin
+                            : gaya.lingkarBelumYakin
                       }`}
                       aria-hidden="true"
                     >
-                      {item.yakin ? (
+                      {!busuk && item.yakin ? (
                         <IkonCentang className={gaya.ikonStatusBaris} strokeWidth={3} />
                       ) : (
                         <IkonSilang className={gaya.ikonStatusBaris} strokeWidth={2.8} />
@@ -356,10 +382,77 @@ export function TampilanLayarCekBahan({
       </div>
 
       <LembarBawah
-        terbuka={Boolean(itemLembar && lembarAktif)}
+        terbuka={bahanPerluCekKondisi.length > 0}
+        bisaTutup={false}
+        judul="Cek kondisi bahan"
+        subjudul="Pilih tindakan untuk setiap bahan di bawah sebelum mencari menu."
+        labelTutup="Tutup cek kondisi bahan"
+        onTutup={() => {}}
+      >
+        <ul className={gaya.daftarCekKondisi}>
+          {bahanPerluCekKondisi.map((item) => {
+            const label = kapitalAwal(item.nama);
+            const busuk = item.kondisi === "busuk";
+            return (
+              <li key={item.id} className={gaya.itemCekKondisi}>
+                <div className={gaya.kepalaCekKondisi}>
+                  <span className={gaya.wadahGambarBahan} aria-hidden="true">
+                    <IlustrasiBahan nama={item.nama} className={gaya.gambarBahan} />
+                  </span>
+                  <p className={busuk ? gaya.teksKondisiBusuk : gaya.teksKondisiKurangSegar}>
+                    {busuk
+                      ? `${label} terlihat busuk. Jangan dimakan.`
+                      : `${label} terlihat kurang segar.`}
+                  </p>
+                </div>
+
+                {busuk ? (
+                  <div className={gaya.aksiCekBusuk}>
+                    <button
+                      type="button"
+                      className={gaya.tombolBahayaUtama}
+                      onClick={() => onHapusBahan(item.id)}
+                    >
+                      Buang
+                    </button>
+                    <button
+                      type="button"
+                      className={gaya.tautanKondisiKecil}
+                      onClick={() => onUbahKondisi(item.id, "segar")}
+                    >
+                      Masih segar, AI salah
+                    </button>
+                  </div>
+                ) : (
+                  <div className={gaya.aksiCekKurangSegar}>
+                    <button
+                      type="button"
+                      className={gaya.tombolKondisiUtama}
+                      onClick={() => onUbahKondisi(item.id, "kurang_segar")}
+                    >
+                      Pakai duluan
+                    </button>
+                    <button
+                      type="button"
+                      className={gaya.tombolSekunder}
+                      onClick={() => onHapusBahan(item.id)}
+                    >
+                      Buang
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </LembarBawah>
+
+      <LembarBawah
+        terbuka={bahanPerluCekKondisi.length === 0 && Boolean(itemLembar && lembarAktif)}
         judul={itemLembar ? kapitalAwal(itemLembar.nama) : ""}
         subjudul={statusItemLembar?.teks}
-        subjudulPeringatan={statusItemLembar?.peringatan}
+        subjudulPeringatan={statusItemLembar?.tingkat === "peringatan"}
+        subjudulBahaya={statusItemLembar?.tingkat === "bahaya"}
         ilustrasi={
           itemLembar ? (
             <span className={gaya.wadahGambarBahan} aria-hidden="true">
@@ -373,7 +466,43 @@ export function TampilanLayarCekBahan({
       >
         {itemLembar && lembarAktif ? (
           <div className={gaya.daftarAksiLembar}>
-            {lembarAktif.mode === "konfirmasi" ? (
+            {itemLembar.kondisi === "busuk" ? (
+              <>
+                <button
+                  type="button"
+                  className={`${gaya.tombolAksiLembar} ${gaya.tombolAksiBahaya}`}
+                  onClick={() => {
+                    onHapusBahan(itemLembar.id);
+                    tutupLembar();
+                  }}
+                >
+                  <IkonHapus className={gaya.ikonTombol} />
+                  <span>Hapus dari daftar</span>
+                </button>
+                <button
+                  type="button"
+                  className={gaya.tombolAksiLembar}
+                  onClick={() => {
+                    onUbahKondisi(itemLembar.id, "segar");
+                    tutupLembar();
+                  }}
+                >
+                  <IkonLingkarCentang className={gaya.ikonTombol} />
+                  <span>Masih segar (AI salah)</span>
+                </button>
+                <button
+                  type="button"
+                  className={gaya.tombolAksiLembar}
+                  onClick={() => {
+                    onUbahKondisi(itemLembar.id, "kurang_segar");
+                    tutupLembar();
+                  }}
+                >
+                  <IkonJam className={gaya.ikonTombol} />
+                  <span>Kurang segar, masih aman</span>
+                </button>
+              </>
+            ) : lembarAktif.mode === "konfirmasi" ? (
               <>
                 <button
                   type="button"
@@ -398,29 +527,29 @@ export function TampilanLayarCekBahan({
                   <span>Hapus</span>
                 </button>
               </>
-            ) : lembarCekBusuk ? (
+            ) : lembarCekKurangSegar ? (
               <>
                 <button
                   type="button"
                   className={gaya.tombolAksiLembar}
                   onClick={() => {
-                    onUbahHampirBusuk(itemLembar.id, true);
+                    onUbahKondisi(itemLembar.id, "kurang_segar");
                     tutupLembar();
                   }}
                 >
                   <IkonLingkarCentang className={gaya.ikonTombol} />
-                  <span>Ya, hampir busuk</span>
+                  <span>Ya, kurang segar</span>
                 </button>
                 <button
                   type="button"
                   className={gaya.tombolAksiLembar}
                   onClick={() => {
-                    onUbahHampirBusuk(itemLembar.id, false);
+                    onUbahKondisi(itemLembar.id, "segar");
                     tutupLembar();
                   }}
                 >
                   <IkonJam className={gaya.ikonTombol} />
-                  <span>Hapus tanda</span>
+                  <span>Masih segar</span>
                 </button>
                 <button
                   type="button"
@@ -440,13 +569,18 @@ export function TampilanLayarCekBahan({
                   type="button"
                   className={gaya.tombolAksiLembar}
                   onClick={() => {
-                    onUbahHampirBusuk(itemLembar.id, !itemLembar.hampir_busuk);
+                    onUbahKondisi(
+                      itemLembar.id,
+                      itemLembar.kondisi === "kurang_segar" ? "segar" : "kurang_segar",
+                    );
                     tutupLembar();
                   }}
                 >
                   <IkonJam className={gaya.ikonTombol} />
                   <span>
-                    {itemLembar.hampir_busuk ? "Hapus tanda hampir busuk" : "Tandai hampir busuk"}
+                    {itemLembar.kondisi === "kurang_segar"
+                      ? "Tandai masih segar"
+                      : "Tandai kurang segar"}
                   </span>
                 </button>
                 <button
@@ -496,7 +630,7 @@ export function LayarCekBahan({ bahanDasarProfil }: { bahanDasarProfil: readonly
       onUbahTandaBusukBaru={state.setTandaBusukBaru}
       onKirimTambahBahan={state.kirimTambahBahan}
       onKonfirmasiBahan={state.konfirmasiBahan}
-      onUbahHampirBusuk={state.ubahHampirBusuk}
+      onUbahKondisi={state.ubahKondisi}
       onHapusBahan={state.hapusBahan}
       onUbahCentangBahanDasar={state.ubahCentangBahanDasar}
       selera={state.selera}

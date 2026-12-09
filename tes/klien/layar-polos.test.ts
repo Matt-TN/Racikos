@@ -167,8 +167,9 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
       id: `b-${i}`,
       nama: `bahan ${i + 1}`,
       yakin: i !== 0,
-      hampir_busuk: i === 1,
+      kondisi: i === 1 ? "kurang_segar" : i === 2 ? "busuk" : "segar",
       asal: "ai",
+      busuk_butuh_cek: false,
     }));
 
     const statusBelumYakin = cekBolehCariMenu(delapanBelasBahan, ["garam"]);
@@ -185,7 +186,7 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
         onUbahTandaBusukBaru: noop,
         onKirimTambahBahan: noop,
         onKonfirmasiBahan: noop,
-        onUbahHampirBusuk: noop,
+        onUbahKondisi: noop,
         onHapusBahan: noop,
         onUbahCentangBahanDasar: noop,
         onMulaiCariMenu: noop,
@@ -195,15 +196,51 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
     expect(html).toContain("Bahan kamu (18)");
     expect(html).toContain("Ketuk atau tekan lama bahan untuk ubah.");
     expect(html).toContain("Benar?");
-    expect(html).toContain("Hampir busuk?");
+    expect(html).toContain("Kurang segar, pakai duluan");
+    expect(html).toContain("Busuk: buang, jangan dimakan");
     expect(html).toContain("Cek 1 bahan bertanda Benar? dulu.");
     expect(html).toContain("paling panjang 40 huruf");
+
+    // Pop-up tunggal saat ada bahan kurang_segar dan busuk dari AI (memakai LembarBawah).
+    const bahanPerluCek: ItemBahanCek[] = [
+      { id: "b-1", nama: "selada", yakin: true, kondisi: "kurang_segar", asal: "ai", busuk_butuh_cek: true },
+      { id: "b-2", nama: "daging sapi", yakin: true, kondisi: "busuk", asal: "ai", busuk_butuh_cek: true },
+      { id: "b-3", nama: "telur", yakin: true, kondisi: "segar", asal: "ai", busuk_butuh_cek: false },
+    ];
+    const htmlPopupKondisi = renderToStaticMarkup(
+      createElement(TampilanLayarCekBahan, {
+        bahanCek: bahanPerluCek,
+        daftarBahanDasar: ["garam"],
+        bahanDasarDipakai: ["garam"],
+        inputNama: "",
+        tandaBusukBaru: false,
+        galatInput: null,
+        statusCari: cekBolehCariMenu(bahanPerluCek, ["garam"]),
+        onUbahInputNama: noop,
+        onUbahTandaBusukBaru: noop,
+        onKirimTambahBahan: noop,
+        onKonfirmasiBahan: noop,
+        onUbahKondisi: noop,
+        onHapusBahan: noop,
+        onUbahCentangBahanDasar: noop,
+        onMulaiCariMenu: noop,
+      }),
+    );
+    expect(htmlPopupKondisi.match(/role="dialog"/g)?.length).toBe(1);
+    expect(htmlPopupKondisi).toContain("Cek kondisi bahan");
+    expect(htmlPopupKondisi).toContain("Selada terlihat kurang segar.");
+    expect(htmlPopupKondisi).toContain("Pakai duluan");
+    expect(htmlPopupKondisi).toContain("Daging sapi terlihat busuk. Jangan dimakan.");
+    expect(htmlPopupKondisi).toContain("Buang");
+    expect(htmlPopupKondisi).toContain("Masih segar, AI salah");
+    expect(htmlPopupKondisi).not.toContain('data-tutup-lembar="true"');
+    expect(htmlPopupKondisi).not.toContain("—");
 
     // Bahan yang sudah ada di daftar utama tidak ikut tampil di Bahan dasar.
     const htmlTanpaGanda = renderToStaticMarkup(
       createElement(TampilanLayarCekBahan, {
         bahanCek: [
-          { id: "b-bw", nama: "bawang putih", yakin: true, hampir_busuk: false, asal: "ai" },
+          { id: "b-bw", nama: "bawang putih", yakin: true, kondisi: "segar", asal: "ai" },
         ],
         daftarBahanDasar: ["garam", "bawang putih"],
         bahanDasarDipakai: ["garam", "bawang putih"],
@@ -211,14 +248,14 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
         tandaBusukBaru: false,
         galatInput: null,
         statusCari: cekBolehCariMenu(
-          [{ id: "b-bw", nama: "bawang putih", yakin: true, hampir_busuk: false, asal: "ai" }],
+          [{ id: "b-bw", nama: "bawang putih", yakin: true, kondisi: "segar", asal: "ai" }],
           ["garam"],
         ),
         onUbahInputNama: noop,
         onUbahTandaBusukBaru: noop,
         onKirimTambahBahan: noop,
         onKonfirmasiBahan: noop,
-        onUbahHampirBusuk: noop,
+        onUbahKondisi: noop,
         onHapusBahan: noop,
         onUbahCentangBahanDasar: noop,
         onMulaiCariMenu: noop,
@@ -241,7 +278,7 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
         onUbahTandaBusukBaru: noop,
         onKirimTambahBahan: noop,
         onKonfirmasiBahan: noop,
-        onUbahHampirBusuk: noop,
+        onUbahKondisi: noop,
         onHapusBahan: noop,
         onUbahCentangBahanDasar: noop,
         onMulaiCariMenu: noop,
@@ -262,10 +299,13 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
     toko.kirim({ tipe: "SET_HASIL_KENALI", bahan: kenali.bahan });
     toko.kirim({ tipe: "ATUR_BAHAN_DASAR", bahanDasar: ["garam", "minyak goreng", "kecap manis"] });
 
-    // 2. Layar 2: konfirmasi semua bahan "Benar?"
+    // 2. Layar 2: konfirmasi semua bahan "Benar?" dan pilih tindakan di pop-up kondisi
     for (const item of toko.ambilSnapshot().bahanCek) {
       if (!item.yakin) {
         toko.kirim({ tipe: "KONFIRMASI_BAHAN", id: item.id });
+      }
+      if (item.kondisi !== "segar") {
+        toko.kirim({ tipe: "UBAH_KONDISI", id: item.id, kondisi: item.kondisi });
       }
     }
     const statusCari = cekBolehCariMenu(
@@ -318,10 +358,13 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
     // 4. Panggil racik-resep dalam mode contoh -> Layar 3 (3 kartu, kurang dari 3, kosong)
     const racik = await panggilRacikResep(
       {
-        bahan: toko.ambilSnapshot().bahanCek.map((b) => ({
-          nama: b.nama,
-          hampir_busuk: b.hampir_busuk,
-        })),
+        bahan: toko
+          .ambilSnapshot()
+          .bahanCek.filter((b) => b.kondisi !== "busuk")
+          .map((b) => ({
+            nama: b.nama,
+            hampir_busuk: b.kondisi === "kurang_segar",
+          })),
         bahan_dasar: toko.ambilSnapshot().bahanDasarDipakai,
       },
       { modeContoh: true },
@@ -344,7 +387,7 @@ describe("Layar polos C3.3 sampai C3.10 dan keadaan C6.6", () => {
       }),
     );
     expect(htmlPilihan3.match(/dibuat AI/g)?.length).toBe(3);
-    expect(htmlPilihan3).toContain("Pakai bayam yang hampir busuk");
+    expect(htmlPilihan3).toContain("Pakai bayam yang kurang segar");
     expect(htmlPilihan3).toContain("Kurang kaldu bubuk, pakai pengganti");
     expect(htmlPilihan3).toContain("Mirip menu minggu ini");
     expect(htmlPilihan3).toContain("1 resep tidak ditampilkan karena memakai microwave");

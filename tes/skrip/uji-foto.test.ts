@@ -42,14 +42,14 @@ describe("skrip/uji-foto.ts (PRD B10.1)", () => {
         .mockResolvedValueOnce(
           JSON.stringify({
             bahan: [
-              { nama: "Telor", yakin: true, tampak_hampir_busuk: false },
-              { nama: "Bayam", yakin: false, tampak_hampir_busuk: true },
+              { nama: "Telor", yakin: true, kondisi: "segar" },
+              { nama: "Bayam", yakin: false, kondisi: "kurang_segar" },
             ],
           }),
         )
         .mockResolvedValueOnce(
           JSON.stringify({
-            bahan: [{ nama: "Cabe rawit", yakin: true, tampak_hampir_busuk: false }],
+            bahan: [{ nama: "Cabe rawit", yakin: true, kondisi: "busuk" }],
           }),
         );
 
@@ -73,19 +73,21 @@ describe("skrip/uji-foto.ts (PRD B10.1)", () => {
           nama_foto: "01-dapur.jpg",
           bahan_dikenali: "telur; bayam",
           yakin: "true; false",
-          tampak_hampir_busuk: "false; true",
+          kondisi: "segar; kurang_segar",
           model: "model-uji",
           jawaban_benar: "",
-          hampir_busuk_benar: "",
+          kurang_segar_benar: "",
+          busuk_benar: "",
         },
         {
           nama_foto: "02-kulkas.png",
           bahan_dikenali: "cabai rawit",
           yakin: "true",
-          tampak_hampir_busuk: "false",
+          kondisi: "busuk",
           model: "model-uji",
           jawaban_benar: "",
-          hampir_busuk_benar: "",
+          kurang_segar_benar: "",
+          busuk_benar: "",
         },
       ]);
     } finally {
@@ -106,7 +108,7 @@ describe("skrip/uji-foto.ts (PRD B10.1)", () => {
         panggilModel,
         jalankanKenaliBahan: kenaliBahan,
       });
-    const jawabanTahu = JSON.stringify({ bahan: [{ nama: "tahu", yakin: true, tampak_hampir_busuk: false }] });
+    const jawabanTahu = JSON.stringify({ bahan: [{ nama: "tahu", yakin: true, kondisi: "segar" }] });
 
     try {
       await writeFile(path.join(dirSementara, "01.jpg"), "jpeg-palsu");
@@ -134,25 +136,27 @@ describe("skrip/uji-foto.ts (PRD B10.1)", () => {
     expect(() => parseCsv("nama_foto;bahan_dikenali;yakin\n01.jpg;tahu;true")).toThrow(/dipisah koma/);
   });
 
-  it("menghitung bahan benar, salah, terlewat, dan saran hampir busuk tepat dari CSV yang diisi kelompok", () => {
+  it("menghitung bahan benar, salah, terlewat, serta ketepatan kurang_segar dan busuk dari CSV", () => {
     const csvTerisi = formatCsv([
       {
         nama_foto: "01.jpg",
-        bahan_dikenali: "telur; bayam; tahu",
-        yakin: "true; true; false",
-        tampak_hampir_busuk: "false; true; true",
+        bahan_dikenali: "telur; bayam; tahu; tomat",
+        yakin: "true; true; false; true",
+        kondisi: "segar; kurang_segar; kurang_segar; busuk",
         model: "model-uji",
-        jawaban_benar: "Telor; bayam; bawang putih",
-        hampir_busuk_benar: "bayam",
+        jawaban_benar: "Telor; bayam; tomat; bawang putih",
+        kurang_segar_benar: "bayam",
+        busuk_benar: "tomat",
       },
       {
         nama_foto: "02.jpg",
         bahan_dikenali: "nasi",
         yakin: "true",
-        tampak_hampir_busuk: "false",
+        kondisi: "segar",
         model: "model-uji",
         jawaban_benar: "",
-        hampir_busuk_benar: "",
+        kurang_segar_benar: "",
+        busuk_benar: "",
       },
     ]);
 
@@ -161,12 +165,15 @@ describe("skrip/uji-foto.ts (PRD B10.1)", () => {
 
     expect(ringkasan).toEqual({
       jumlah_foto_dinilai: 1,
-      bahan_benar: 2, // telur, bayam
+      bahan_benar: 3, // telur, bayam, tomat
       bahan_salah: 1, // tahu
       bahan_terlewat: 1, // bawang putih
-      saran_busuk_tepat: 1, // bayam
-      saran_busuk_total_ai: 2, // bayam, tahu
-      saran_busuk_total_benar: 1, // bayam
+      kurang_segar_tepat: 1, // bayam
+      kurang_segar_total_ai: 2, // bayam, tahu
+      kurang_segar_total_benar: 1, // bayam
+      busuk_tepat: 1, // tomat
+      busuk_total_ai: 1, // tomat
+      busuk_total_benar: 1, // tomat
     });
   });
 });

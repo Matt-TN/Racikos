@@ -6,6 +6,8 @@ import { hitungPreferensi } from "./preferensi";
 
 export const TUJUH_HARI_MS = 7 * 24 * 60 * 60 * 1000;
 
+// Bahan final yang dikirim ke /api/racik-resep hanya bahan yang masih aman dimasak:
+// kondisi "kurang_segar" dikirim sebagai hampir_busuk: true, sedangkan bahan "busuk" tidak pernah dikirim.
 function hampirBusukTerpakai(resep: ResepAI, bahanFinal: BahanFinal[], alias: AturanBahan["alias"]): string[] {
   const dipakai = resep.bahan
     .filter((bahan) => bahan.sumber === "ada")
